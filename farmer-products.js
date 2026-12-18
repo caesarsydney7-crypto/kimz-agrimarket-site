@@ -186,7 +186,7 @@
     const form=event.currentTarget;
     const profileForm=$('farmForm');
     if(profileForm){const {error}=await sb.from('profiles').update({display_name:$('legalName')?.value.trim()||$('farmName')?.value.trim()||null,phone:$('verifyPhone')?.value.trim()||null,updated_at:new Date().toISOString()}).eq('id',farmerId);if(error){notice('Contact details could not be saved: '+error.message);return;}}
-    const payload={farmer_id:farmerId,farm_name:$('farmName')?.value.trim()||$('farmName')?.value||'Farm application',description:$('farmDescription')?.value.trim()||'',region:$('farmRegion')?.value.trim()||null,district:$('verifyDistrict')?.value.trim()||$('farmDistrict')?.value.trim()||null,contact_phone:$('verifyPhone')?.value.trim()||null,farmer_type:$('farmerType')?.value||null,years_experience:$('experience')?.value||null,updated_at:new Date().toISOString()};
+    const payload={farmer_id:farmerId,farm_name:$('verificationFarmName')?.value.trim()||$('farmName')?.value.trim()||'Farm application',description:$('farmDescription')?.value.trim()||'',region:$('farmRegion')?.value.trim()||null,district:$('verifyDistrict')?.value.trim()||$('farmDistrict')?.value.trim()||null,contact_phone:$('verifyPhone')?.value.trim()||null,farmer_type:$('farmerType')?.value||null,years_experience:$('experience')?.value||null,updated_at:new Date().toISOString()};
     if(!payload.farm_name||!payload.district||!payload.contact_phone){notice('Complete farm name, district and phone number.');return;}
     const {error}=await sb.from('farmer_profiles').upsert(payload,{onConflict:'farmer_id'});
     if(error){notice('Verification application could not be submitted: '+error.message);return;}

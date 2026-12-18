@@ -160,7 +160,7 @@ tbody tr:last-child td{border:0}
   </div>
  </div>
 
- <div class="notice"><strong>Verification required:</strong> Transporters must complete identity, vehicle and operational checks before receiving live delivery assignments. This is a demonstration dashboard.</div>
+ <div class="notice"><strong>Verification required:</strong> Transporters must complete identity, vehicle and operational checks before receiving live delivery assignments. Your live transporter workspace is connected to KIMZ operations.</div>
 
  <div class="stats">
   <div class="stat"><div class="stat-top"><small>Total Deliveries</small><span class="stat-icon">▤</span></div><h3 id="totalDeliveries">0</h3><p>Completed delivery records</p></div>
@@ -188,7 +188,7 @@ tbody tr:last-child td{border:0}
    <table><thead><tr><th>Shipment ID</th><th>Pickup</th><th>Destination</th><th>Load</th><th>Delivery Fee</th><th>Status</th><th>Action</th></tr></thead>
    <tbody id="assignmentRows"></tbody></table>
   </div>
-  <div class="empty" id="assignmentEmpty">There are currently no available assignments in this prototype.</div>
+  <div class="empty" id="assignmentEmpty">There are currently no assigned delivery jobs for this account.</div>
  </div>
 </section>
 
@@ -224,7 +224,7 @@ tbody tr:last-child td{border:0}
 <section class="section" id="earnings">
  <div class="heading"><div><h2>Transporter Earnings</h2><p>Monitor delivery fees and eligible settlements.</p></div></div>
  <div class="earning-grid">
-  <div class="earning-card"><small>AVAILABLE EARNINGS</small><h2>UGX 0</h2><p>Illustrative balance. No actual money is held in this prototype.</p></div>
+  <div class="earning-card"><small>AVAILABLE EARNINGS</small><h2>UGX 0</h2><p>Wallet balance is loaded from your KIMZ wallet records.</p></div>
   <div class="earning-card gold"><small>COMPLETED DELIVERY FEES</small><h2>UGX 0</h2><p>Actual transport remuneration will follow the agreed delivery contract.</p></div>
  </div>
  <div class="heading"><h2>How transporter payments work</h2></div>
@@ -235,13 +235,13 @@ tbody tr:last-child td{border:0}
 
 <section class="section" id="payouts">
  <div class="heading"><div><h2>Payout Management</h2><p>Manage eligible transporter settlements.</p></div></div>
- <div class="notice">Payouts are not active in this prototype. Live settlements will require verified transporter identity, approved payout details and confirmed completed deliveries.</div>
+ <div class="notice">Transporter settlement is not enabled in this release. Contact KIMZ operations for settlement arrangements.</div>
  <div class="panel">
   <form id="payoutForm" class="form-grid">
    <div class="field"><label>Requested amount (UGX)</label><input id="payoutAmount" type="number" min="1" required placeholder="Enter amount"></div>
    <div class="field"><label>Payout channel</label><select id="payoutChannel"><option>MTN Mobile Money</option><option>Airtel Money</option><option>Bank Transfer</option></select></div>
    <div class="field full"><label>Registered payout destination</label><input id="payoutDestination" required placeholder="Phone number or bank details"></div>
-   <div class="field full"><button class="primary" type="submit">Submit Preview Request</button></div>
+   <div class="field full"><button class="primary" type="submit">Submit Payout Request</button></div>
   </form>
  </div>
 </section>

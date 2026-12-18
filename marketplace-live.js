@@ -68,6 +68,7 @@
         });
 
         if (count) count.textContent = items.length + (items.length === 1 ? " live product" : " live products");
+        list.setAttribute("aria-busy", "false");
     }
 
     function applyFilters() {
@@ -99,6 +100,10 @@
             option.value = category.slug;
             categorySelect.appendChild(option);
         });
+        const requestedCategory = new URLSearchParams(window.location.search).get("category");
+        if (requestedCategory && data.some(category => category.slug === requestedCategory)) {
+            categorySelect.value = requestedCategory;
+        }
     }
 
     async function loadProducts() {

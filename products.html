@@ -411,7 +411,7 @@
                     <p id="productCount">Explore our sample catalogue</p>
                 </div>
 
-                <div class="marketplace-product-grid" id="productList">
+                <div class="marketplace-product-grid" id="productList" aria-live="polite" aria-busy="true">
 
                     <!-- PRODUCT 1 -->
                     <article class="market-card" data-category="grains" data-price="2000" data-name="Premium Maize">
@@ -523,12 +523,7 @@
 
                 </div>
 
-                <div class="marketplace-disclaimer">
-                    <strong>Catalogue demonstration:</strong>
-                    The products and prices displayed here are sample entries
-                    for website testing. They are not confirmed farmer offers,
-                    verified inventory or live market prices.
-                </div>
+          </div>
 
             </div>
         </section>
@@ -587,47 +582,7 @@
     <script src="supabase-client.js"></script>
     <script src="marketplace-live.js"></script>
 
-    <script>
-        // Marketplace sorting
-        document.addEventListener("DOMContentLoaded", function () {
-            const sortControl = document.getElementById("productSort");
-            const productList = document.getElementById("productList");
-
-            if (!sortControl || !productList) return;
-
-            sortControl.addEventListener("change", function () {
-                const cards = Array.from(
-                    productList.querySelectorAll(".market-card")
-                );
-
-                const mode = sortControl.value;
-
-                cards.sort(function (a, b) {
-                    const priceA = Number(a.dataset.price);
-                    const priceB = Number(b.dataset.price);
-                    const nameA = a.dataset.name.toLowerCase();
-                    const nameB = b.dataset.name.toLowerCase();
-
-                    if (mode === "price-low") return priceA - priceB;
-                    if (mode === "price-high") return priceB - priceA;
-                    if (mode === "name") return nameA.localeCompare(nameB);
-
-                    return 0;
-                });
-
-                cards.forEach(card => productList.appendChild(card));
-            });
-
-            const count = document.getElementById("productCount");
-            if (count) {
-                count.textContent = cardsCount() + " demonstration products";
-            }
-
-            function cardsCount() {
-                return productList.querySelectorAll(".market-card").length;
-            }
-        });
-    </script>
+ipt>
 
 </body>
 </html>

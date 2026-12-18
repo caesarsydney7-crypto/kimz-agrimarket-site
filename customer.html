@@ -163,7 +163,7 @@ button{font:inherit;cursor:pointer}
  <div class="stats">
   <div class="stat"><div class="stat-top"><small>Total Orders</small><span class="stat-icon">▤</span></div><h3 id="totalOrders">0</h3><p>Your purchase history</p></div>
   <div class="stat"><div class="stat-top"><small>Active Deliveries</small><span class="stat-icon">🚚</span></div><h3 id="activeOrders">0</h3><p>Orders on the way</p></div>
-  <div class="stat"><div class="stat-top"><small>Wallet Balance</small><span class="stat-icon">◈</span></div><h3>UGX 0</h3><p>Demo account balance</p></div>
+  <div class="stat"><div class="stat-top"><small>Wallet Balance</small><span class="stat-icon">◈</span></div><h3>UGX 0</h3><p>Available KIMZ Wallet balance</p></div>
   <div class="stat"><div class="stat-top"><small>Saved Addresses</small><span class="stat-icon">⌖</span></div><h3 id="addressCount">0</h3><p>Delivery locations</p></div>
  </div>
 
@@ -287,7 +287,7 @@ button{font:inherit;cursor:pointer}
  <div class="panel">
   <div class="info-box"><h3>Account security</h3><p>Security settings will include password management, two-factor authentication and active session management after backend integration.</p></div>
   <div class="info-box" style="margin-top:14px"><h3>Notifications</h3><p>Order confirmations, delivery updates, wallet notifications and important account messages.</p></div>
-  <div class="info-box" style="margin-top:14px"><h3>Privacy</h3><p>Your personal information and transaction history will be protected by access controls and secure data handling in the production platform.</p></div>
+  <div class="info-box" style="margin-top:14px"><h3>Privacy</h3><p>Your account data is protected by authenticated access and database row-level security.</p></div>
  </div>
 </section>
 
@@ -300,102 +300,18 @@ button{font:inherit;cursor:pointer}
 </footer>
 
 <script>
-const demoOrders = [];
-
 function showSection(sectionId) {
  document.querySelectorAll('.content-section').forEach(section => section.classList.remove('active'));
  document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
- const section = document.getElementById(sectionId);
- if (section) section.classList.add('active');
- const nav = document.querySelector('[data-section="' + sectionId + '"]');
- if (nav) nav.classList.add('active');
+ const section=document.getElementById(sectionId);if(section)section.classList.add('active');
+ const nav=document.querySelector('[data-section="'+sectionId+'"]');if(nav)nav.classList.add('active');
  window.scrollTo({top:0,behavior:'smooth'});
 }
-
-document.querySelectorAll('.nav-item').forEach(button => {
- button.addEventListener('click', () => showSection(button.dataset.section));
-});
-
-function demoNotice() {
- alert('This is a visual prototype. Secure wallet operations will be enabled after backend and payment integration.');
+document.querySelectorAll('.nav-item').forEach(button=>button.addEventListener('click',()=>showSection(button.dataset.section)));
+function supportNotice(category){
+ const select=document.getElementById('supportCategory');const message=document.getElementById('supportMessage');
+ if(select)select.value=category;if(message){message.focus();message.scrollIntoView({behavior:'smooth',block:'center'});}
 }
-
-function supportNotice(category) {
- document.getElementById('supportCategory').value = category;
- document.getElementById('supportMessage').focus();
- document.getElementById('supportMessage').scrollIntoView({behavior:'smooth',block:'center'});
-}
-
-function renderOrders() {
- const rows = demoOrders.map(order => `
- <tr>
-  <td class="order-id">${order.id}</td>
-  <td>${order.product}</td>
-  <td>${order.date}</td>
-  <td>${order.amount}</td>
-  <td><span class="status ${order.statusClass}">${order.status}</span></td>
-  <td><button class="track" onclick="alert('Live tracking will be available after logistics integration.')">Track</button></td>
- </tr>`).join('');
-
- document.getElementById('allOrders').innerHTML = rows;
- document.getElementById('recentOrders').innerHTML = rows;
- document.getElementById('noOrders').style.display = demoOrders.length ? 'none' : 'block';
- document.getElementById('totalOrders').textContent = demoOrders.length;
- document.getElementById('activeOrders').textContent = demoOrders.filter(o => o.statusClass !== 'delivered').length;
-}
-renderOrders();
-
-let addresses = [];
-
-function renderAddresses() {
- const list = document.getElementById('addressList');
- list.innerHTML = addresses.map((address,index) => `
- <div class="info-box">
-  <h3>${escapeHTML(address.name)}</h3>
-  <p><strong>${escapeHTML(address.recipient)}</strong><br>${escapeHTML(address.phone)}<br>${escapeHTML(address.district)}<br>${escapeHTML(address.details)}</p>
-  <button class="secondary-btn" style="margin-top:12px" onclick="deleteAddress(${index})">Remove</button>
- </div>`).join('');
- document.getElementById('addressEmpty').style.display = addresses.length ? 'none' : 'block';
- document.getElementById('addressCount').textContent = addresses.length;
-}
-
-function escapeHTML(value) {
- return String(value).replace(/[&<>"']/g, character => ({
-  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
- }[character]));
-}
-
-document.getElementById('newAddressForm').addEventListener('submit', event => {
- event.preventDefault();
- addresses.push({
-  name:document.getElementById('addressName').value,
-  recipient:document.getElementById('recipientName').value,
-  phone:document.getElementById('addressPhone').value,
-  district:document.getElementById('addressDistrict').value,
-  details:document.getElementById('addressDetails').value
- });
- renderAddresses();
- event.target.reset();
- document.getElementById('addressForm').style.display='none';
-});
-
-function deleteAddress(index) {
- addresses.splice(index,1);
- renderAddresses();
-}
-
-document.getElementById('profileForm').addEventListener('submit',event=>{
- event.preventDefault();
- alert('Profile details are currently a preview. Real account saving requires authentication and a database.');
-});
-
-document.getElementById('supportForm').addEventListener('submit',event=>{
- event.preventDefault();
- alert('Your support form is a prototype only. Requests will be submitted to the KIMZ support system after backend integration.');
- event.target.reset();
-});
-
-renderAddresses();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js"></script>

@@ -72,7 +72,7 @@
     const [{data:orders,error:oe},{data:wallet},{data:tx},{data:addresses}]=await Promise.all([
       sb.from('orders').select('id,order_number,status,total_amount,created_at,order_items(product_name_snapshot,quantity),deliveries(tracking_code,status,delivery_mode,delivery_fee)').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
       sb.from('wallets').select('balance').eq('user_id',user.id).maybeSingle(),
-      sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').order('created_at',{ascending:false}).limit(20),
+      sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').eq('wallet_id',wallet?.id||'00000000-0000-0000-0000-000000000000').order('created_at',{ascending:false}).limit(20),
       sb.from('addresses').select('id').eq('user_id',user.id)
     ]);
     if(oe) showError('Your order history could not be loaded: '+oe.message);

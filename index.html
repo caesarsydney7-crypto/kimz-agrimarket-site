@@ -168,76 +168,16 @@
                 </a>
             </div>
 
-            <div class="market-grid">
-
-                <article class="market-card">
-                    <div class="market-image">
-                        <img
-                            src="https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=900&q=85"
-                            alt="Fresh maize"
-                            loading="lazy"
-                        >
-                        <span class="market-badge">POPULAR</span>
-                    </div>
-
-                    <div class="market-info">
-                        <span class="market-category">GRAINS & CEREALS</span>
-                        <h3>Quality Maize</h3>
-                        <p class="market-location">Uganda · Sample listing</p>
-                        <div class="market-bottom">
-                            <strong class="market-price">UGX 2,000 <small class="market-unit">/ kg</small></strong>
-                            <a href="products.html">Explore ↗</a>
-                        </div>
-                    </div>
-                </article>
-
-                <article class="market-card">
-                    <div class="market-image">
-                        <img
-                            src="https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=900&q=85"
-                            alt="Fresh vegetables"
-                            loading="lazy"
-                        >
-                        <span class="market-badge">FRESH</span>
-                    </div>
-
-                    <div class="market-info">
-                        <span class="market-category">FRESH PRODUCE</span>
-                        <h3>Fresh Vegetables</h3>
-                        <p class="market-location">Uganda · Sample listing</p>
-                        <div class="market-bottom">
-                            <strong class="market-price">UGX 3,000 <small class="market-unit">/ bundle</small></strong>
-                            <a href="products.html">Explore ↗</a>
-                        </div>
-                    </div>
-                </article>
-
-                <article class="market-card">
-                    <div class="market-image">
-                        <img
-                            src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85"
-                            alt="Fresh agricultural produce"
-                            loading="lazy"
-                        >
-                        <span class="market-badge">FRESH PICK</span>
-                    </div>
-
-                    <div class="market-info">
-                        <span class="market-category">FRUITS & PRODUCE</span>
-                        <h3>Farm Fresh Produce</h3>
-                        <p class="market-location">Uganda · Sample listing</p>
-                        <div class="market-bottom">
-                            <strong class="market-price">UGX 5,000 <small class="market-unit">/ pack</small></strong>
-                            <a href="products.html">Explore ↗</a>
-                        </div>
-                    </div>
-                </article>
-
+            <div class="marketplace-tools" style="display:flex;gap:12px;flex-wrap:wrap;margin:22px 0">
+                <input type="search" aria-label="Search live products" placeholder="Search approved farm products…" style="flex:1;min-width:220px;padding:13px 15px;border:1px solid #dfe6df;border-radius:8px">
+                <select aria-label="Filter by category" style="padding:13px 15px;border:1px solid #dfe6df;border-radius:8px;background:#fff;min-width:190px">
+                    <option value="all">All categories</option>
+                </select>
             </div>
-
-            <p class="section-kicker" style="margin-top:24px;">
-                DEMONSTRATION PRODUCTS — NOT LIVE FARMER INVENTORY
-            </p>
+            <div class="market-grid" id="productList" aria-live="polite" aria-busy="true">
+                <div style="grid-column:1/-1;padding:38px;text-align:center;color:#52645a">Loading verified farmer listings…</div>
+            </div>
+            <p class="section-kicker" id="productCount" style="margin-top:20px">Connecting to the live KIMZ marketplace…</p>
 
         </section>
 
@@ -379,6 +319,9 @@
     </footer>
 
     <script src="script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script src="marketplace-live.js"></script>
 
 </body>
 </html>

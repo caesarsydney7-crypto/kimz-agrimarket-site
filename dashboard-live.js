@@ -70,6 +70,7 @@
     const ibody=clear('inventoryRows'); if(ibody) list.forEach(p=>row(ibody,[p.name,p.stock_quantity,p.unit,Number(p.stock_quantity)<=0?'OUT OF STOCK':Number(p.stock_quantity)<=10?'LOW STOCK':'AVAILABLE','Managed in product listing']));
     set('inventoryProducts',list.length);set('inventoryUnits',list.reduce((n,p)=>n+Number(p.stock_quantity||0),0));set('lowStock',list.filter(p=>Number(p.stock_quantity)>0&&Number(p.stock_quantity)<=10).length);set('outStock',list.filter(p=>Number(p.stock_quantity)<=0).length);
     const orderRows=(items||[]).map(i=>[i.product_name_snapshot, i.quantity, money(i.line_total),date(i.created_at)]); addPanel('orders','Live order items',['Product','Quantity','Product value','Date'],orderRows);
+    const orderEmpty=$('#orders .empty');if(orderEmpty)orderEmpty.style.display=orderRows.length?'none':'block';
     addPanel('transactions','Wallet activity',['Type','Amount','Description','Date'],(tx||[]).filter(t=>t.wallet_id).map(t=>[statusText(t.transaction_type),money(t.amount),t.description,date(t.created_at)]));
     const earn=document.querySelector('#earnings .earning-card h2'); if(earn) earn.textContent=money(wallet?.balance);
     if(ie) showError('Some farmer order records could not be loaded: '+ie.message);

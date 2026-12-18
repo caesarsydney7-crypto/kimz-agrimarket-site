@@ -160,9 +160,58 @@
     notice('Your product and photographs have been submitted to KIMZ for review. It will appear in the marketplace only after approval.', true);
     await refresh();
   }
+
+  async function saveFarmProfile(event) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    const button=event.currentTarget.querySelector('button[type="submit"]');
+    if(button){button.disabled=true;button.textContent='Saving profile…';}
+    const displayName=$('legalName')?.value.trim()||'';
+    const phone=$('verifyPhone')?.value.trim()||'';
+    const farmName=$('farmName')?.value.trim()||$('farmName')?.value||'';
+    const district=$('farmDistrict')?.value.trim()||$('verifyDistrict')?.value.trim()||'';
+    const description=$('farmAbout')?.value.trim()||$('farmDescription')?.value.trim()||'';
+    const farmerType=$('farmActivity')?.value||$('farmerType')?.value||null;
+    const yearsExperience=$('experience')?.value||null;
+    if(!farmName||!district||!phone){notice('Enter your farm name, district and contact phone before saving.');if(button){button.disabled=false;button.textContent='Save Farm Profile';}return;}
+    const {error:profileError}=await sb.from('profiles').update({display_name:displayName||farmName,phone,updated_at:new Date().toISOString()}).eq('id',farmerId);
+    if(profileError){notice('Personal details could not be saved: '+profileError.message);if(button){button.disabled=false;button.textContent='Save Farm Profile';}return;}
+    const payload={farmer_id:farmerId,farm_name:farmName,description,region:$('farmRegion')?.value.trim()||null,district,contact_phone:phone,farmer_type:farmerType,years_experience:yearsExperience,updated_at:new Date().toISOString()};
+    const {error}=await sb.from('farmer_profiles').upsert(payload,{onConflict:'farmer_id'});
+    if(error){notice('Farm profile could not be saved: '+error.message);if(button){button.disabled=false;button.textContent='Save Farm Profile';}return;}
+    notice('Farm profile saved securely. Verification status remains controlled by KIMZ administrators.',true);
+    if(button){button.disabled=false;button.textContent='Save Farm Profile';}
+  }
+  async function submitVerification(event) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    const form=event.currentTarget;
+    const profileForm=$('farmForm');
+    if(profileForm){const {error}=await sb.from('profiles').update({display_name:$('legalName')?.value.trim()||$('farmName')?.value.trim()||null,phone:$('verifyPhone')?.value.trim()||null,updated_at:new Date().toISOString()}).eq('id',farmerId);if(error){notice('Contact details could not be saved: '+error.message);return;}}
+    const payload={farmer_id:farmerId,farm_name:$('farmName')?.value.trim()||$('farmName')?.value||'Farm application',description:$('farmDescription')?.value.trim()||'',region:$('farmRegion')?.value.trim()||null,district:$('verifyDistrict')?.value.trim()||$('farmDistrict')?.value.trim()||null,contact_phone:$('verifyPhone')?.value.trim()||null,farmer_type:$('farmerType')?.value||null,years_experience:$('experience')?.value||null,updated_at:new Date().toISOString()};
+    if(!payload.farm_name||!payload.district||!payload.contact_phone){notice('Complete farm name, district and phone number.');return;}
+    const {error}=await sb.from('farmer_profiles').upsert(payload,{onConflict:'farmer_id'});
+    if(error){notice('Verification application could not be submitted: '+error.message);return;}
+    notice('Your farmer application has been submitted. KIMZ must review and approve it before you can sell. National ID numbers are not collected in this form.',true);
+    await refresh();
+  }
+  function bindFarmForms() {
+    const farmForm=$('farmForm'); if(farmForm&&!farmForm.dataset.kimzBound){farmForm.dataset.kimzBound='1';farmForm.addEventListener('submit',saveFarmProfile,true);}
+    const verifyForm=$('verificationForm'); if(verifyForm&&!verifyForm.dataset.kimzBound){verifyForm.dataset.kimzBound='1';verifyForm.addEventListener('submit',submitVerification,true);}
+  }
+
   window.initKimzFarmerProducts = async function(user, farmerProfile) {
     if (!sb || !user) return;
     farmerId = user.id; approved = farmerProfile?.verification_status === 'approved';
+    bindFarmForms();
+    const {data: savedFarm}=await sb.from('farmer_profiles').select('farm_name,description,region,district,contact_phone,farmer_type,years_experience').eq('farmer_id',farmerId).maybeSingle();
+    if(savedFarm){
+      if($('farmName'))$('farmName').value=savedFarm.farm_name||'';
+      if($('farmDistrict'))$('farmDistrict').value=savedFarm.district||'';
+      if($('farmAbout'))$('farmAbout').value=savedFarm.description||'';
+      if($('farmRegion'))$('farmRegion').value=savedFarm.region||'';
+      if($('farmPhone'))$('farmPhone').value=savedFarm.contact_phone||'';
+      if($('verifyPhone'))$('verifyPhone').value=savedFarm.contact_phone||'';
+      if($('verifyDistrict'))$('verifyDistrict').value=savedFarm.district||'';
+    }
     const [{ data: cats, error: catError }, { data: rows, error: productError }] = await Promise.all([
       sb.from('categories').select('id,name,slug').eq('is_active', true).order('sort_order'),
       sb.from('products').select('id,farmer_id,category_id,name,slug,description,product_type,unit,price,stock_quantity,minimum_order_quantity,region,district,status,created_at').eq('farmer_id', farmerId).order('created_at', { ascending: false })

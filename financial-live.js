@@ -70,16 +70,17 @@
     if(button){button.disabled=true;button.textContent='SAVING…';}
     const name=$('customerName')?.value.trim()||'';
     const phone=$('customerPhone')?.value.trim()||'';
-    const {error}=await sb.from('profiles').update({display_name:name||null,phone:phone||null,updated_at:new Date().toISOString()}).eq('id',user.id);
+    const {error}=await sb.from('profiles').update({display_name:name||null,phone:phone||null,district:$('customerDistrict')?.value.trim()||null,updated_at:new Date().toISOString()}).eq('id',user.id);
     if(button){button.disabled=false;button.textContent='Save Profile';}
     if(error){message('profileMessage','Profile could not be saved: '+error.message,true);return;}
     message('profileMessage','Your profile details have been saved.');
   }
   async function loadCustomerProfile(){
-    const {data:p,error}=await sb.from('profiles').select('display_name,phone').eq('id',user.id).maybeSingle();
+    const {data:p,error}=await sb.from('profiles').select('display_name,phone,district').eq('id',user.id).maybeSingle();
     if(error){message('profileMessage','Profile could not be loaded: '+error.message,true);return;}
     if($('customerName'))$('customerName').value=p?.display_name||'';
     if($('customerPhone'))$('customerPhone').value=p?.phone||'';
+    if($('customerDistrict'))$('customerDistrict').value=p?.district||'';
     const {data:{user:u}}=await sb.auth.getUser();
     if($('customerEmail')){$('customerEmail').value=u?.email||'';$('customerEmail').readOnly=true;$('customerEmail').title='Email changes require a verified account email update.';}
   }

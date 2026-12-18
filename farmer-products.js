@@ -166,7 +166,7 @@
     const button=event.currentTarget.querySelector('button[type="submit"]');
     if(button){button.disabled=true;button.textContent='Saving profile…';}
     const displayName=$('legalName')?.value.trim()||'';
-    const phone=$('verifyPhone')?.value.trim()||'';
+    const phone=$('verifyPhone')?.value.trim()||$('farmPhone')?.value.trim()||'';
     const farmName=$('farmName')?.value.trim()||$('farmName')?.value||'';
     const district=$('farmDistrict')?.value.trim()||$('verifyDistrict')?.value.trim()||'';
     const description=$('farmAbout')?.value.trim()||$('farmDescription')?.value.trim()||'';

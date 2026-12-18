@@ -167,7 +167,7 @@ tbody tr:last-child td{border-bottom:0}
   </div>
  </div>
 
- <div class="notice"><strong>Account verification:</strong> Your farmer account must be reviewed and approved by KIMZ before you can publish products and accept live orders. This dashboard is currently a demonstration prototype.</div>
+ <div class="notice"><strong>Account verification:</strong> Your farmer account must be reviewed and approved by KIMZ before you can publish products and accept live orders. Live farmer records and product operations are connected to KIMZ.</div>
 
  <div class="stats">
   <div class="stat"><div class="stat-top"><small>Listed Products</small><span class="stat-icon">▦</span></div><h3 id="productCount">0</h3><p>Products in your live catalogue</p></div>
@@ -350,103 +350,16 @@ tbody tr:last-child td{border-bottom:0}
 </footer>
 
 <script>
-const farmerProducts = [];
-
 function showSection(id){
  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
- const section=document.getElementById(id);
- if(section)section.classList.add('active');
- const button=document.querySelector('[data-section="'+id+'"]');
- if(button)button.classList.add('active');
+ const section=document.getElementById(id);if(section)section.classList.add('active');
+ const button=document.querySelector('[data-section="'+id+'"]');if(button)button.classList.add('active');
  window.scrollTo({top:0,behavior:'smooth'});
 }
-
-document.querySelectorAll('.nav-item').forEach(button=>{
- button.addEventListener('click',()=>showSection(button.dataset.section));
-});
-
-function showProductForm(){
- document.getElementById('productFormPanel').style.display='block';
- document.getElementById('productFormPanel').scrollIntoView({behavior:'smooth'});
-}
-function hideProductForm(){
- document.getElementById('productFormPanel').style.display='none';
-}
-
-function escapeHTML(value){
- return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function money(value){
- return 'UGX '+Number(value).toLocaleString('en-UG');
-}
-
-function renderProducts(){
- const rows=document.getElementById('productRows');
- rows.innerHTML=farmerProducts.map((p,i)=>`
- <tr>
-  <td class="product-name">${escapeHTML(p.name)}</td>
-  <td>${escapeHTML(p.category)}</td>
-  <td>${money(p.price)} / ${escapeHTML(p.unit)}</td>
-  <td>${p.stock} ${escapeHTML(p.unit)}</td>
-  <td><span class="pill gold">PENDING REVIEW</span></td>
-  <td><button class="action" onclick="removeProduct(${i})">Remove</button></td>
- </tr>`).join('');
- document.getElementById('productEmpty').style.display=farmerProducts.length?'none':'block';
- document.getElementById('productCount').textContent=farmerProducts.length;
- document.getElementById('stockCount').textContent=farmerProducts.reduce((sum,p)=>sum+p.stock,0);
- renderInventory();
-}
-document.getElementById('productForm').addEventListener('submit',event=>{
- event.preventDefault();
- farmerProducts.push({
-  name:document.getElementById('newProductName').value,
-  category:document.getElementById('newProductCategory').value,
-  price:Number(document.getElementById('newProductPrice').value),
-  stock:Number(document.getElementById('newProductStock').value),
-  unit:document.getElementById('newProductUnit').value,
-  location:document.getElementById('newProductLocation').value,
-  description:document.getElementById('newProductDescription').value
- });
- renderProducts();
- event.target.reset();
- hideProductForm();
- alert('Product saved in this browser preview. It has not been published to the real marketplace.');
-});
-function removeProduct(index){
- farmerProducts.splice(index,1);
- renderProducts();
-}
-function renderInventory(){
- document.getElementById('inventoryProducts').textContent=farmerProducts.length;
- document.getElementById('inventoryUnits').textContent=farmerProducts.reduce((sum,p)=>sum+p.stock,0);
- document.getElementById('lowStock').textContent=farmerProducts.filter(p=>p.stock>0&&p.stock<=10).length;
- document.getElementById('outStock').textContent=farmerProducts.filter(p=>p.stock===0).length;
- document.getElementById('inventoryRows').innerHTML=farmerProducts.map((p,i)=>`
- <tr><td class="product-name">${escapeHTML(p.name)}</td><td>${p.stock}</td><td>${escapeHTML(p.unit)}</td>
- <td><span class="pill ${p.stock===0?'red':p.stock<=10?'gold':'green'}">${p.stock===0?'OUT OF STOCK':p.stock<=10?'LOW STOCK':'AVAILABLE'}</span></td>
- <td><button class="action" onclick="updateStock(${i})">Update stock</button></td></tr>`).join('');
-}
-function updateStock(index){
- const newStock=prompt('Enter the new quantity:',farmerProducts[index].stock);
- if(newStock===null)return;
- const quantity=Number(newStock);
- if(!Number.isInteger(quantity)||quantity<0){alert('Enter a valid whole number of units.');return;}
- farmerProducts[index].stock=quantity;
- renderProducts();
-}
-
-document.getElementById('farmForm').addEventListener('submit',event=>{
- event.preventDefault();
- const name=document.getElementById('farmName').value.trim();
- document.getElementById('sideFarmName').textContent=name||'My Farm Business';
- alert('Farm profile saved in this page preview only.');
-});
-document.getElementById('verificationForm').addEventListener('submit',event=>{
- event.preventDefault();
- alert('Your verification details are only entered in this browser preview. A secure verification system will be connected later. Your account is not approved by this action.');
-});
-renderProducts();
+document.querySelectorAll('.nav-item').forEach(button=>button.addEventListener('click',()=>showSection(button.dataset.section)));
+function showProductForm(){const panel=document.getElementById('productFormPanel');if(panel){panel.style.display='block';panel.scrollIntoView({behavior:'smooth'});}}
+function hideProductForm(){const panel=document.getElementById('productFormPanel');if(panel)panel.style.display='none';}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-client.js"></script>

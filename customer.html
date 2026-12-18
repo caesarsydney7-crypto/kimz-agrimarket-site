@@ -1,0 +1,405 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Dashboard | KIMZ Agrimarket</title>
+<link rel="stylesheet" href="style.css">
+<style>
+:root {
+    --deep:#123d2d;
+    --green:#1d6045;
+    --gold:#c69b50;
+    --cream:#f7f6f1;
+    --white:#fff;
+    --ink:#202a24;
+    --muted:#78827b;
+    --line:#e9ece8;
+    --shadow:0 12px 35px rgba(20,48,34,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,sans-serif}
+a{text-decoration:none;color:inherit}
+button{font:inherit;cursor:pointer}
+.topbar{background:var(--deep);color:#fff;padding:12px 5%;display:flex;justify-content:space-between;gap:15px;font-size:12px}
+.topbar span{color:#e4c58e}
+.header{height:76px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 5%;border-bottom:1px solid var(--line)}
+.brand{font-size:25px;font-weight:900;letter-spacing:-1px;color:var(--deep)}
+.brand span{color:var(--gold)}
+.header-links{display:flex;align-items:center;gap:25px;font-size:13px;color:#536057}
+.header-links a:hover{color:var(--gold)}
+.profile{background:#f1f5f0;border-radius:30px;padding:10px 15px;color:var(--deep);font-weight:bold}
+.layout{max-width:1450px;margin:35px auto;padding:0 4%;display:grid;grid-template-columns:245px 1fr;gap:28px}
+.sidebar{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;height:max-content;box-shadow:var(--shadow)}
+.user-card{padding:10px 4px 22px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.avatar{width:54px;height:54px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-size:20px;font-weight:bold;margin-bottom:13px}
+.user-card h3{margin:0 0 5px;font-size:16px}
+.user-card p{margin:0;color:var(--muted);font-size:12px}
+.nav-label{font-size:10px;letter-spacing:1.5px;color:#9aa29b;font-weight:bold;margin:20px 0 9px}
+.nav-item{width:100%;border:0;background:transparent;text-align:left;padding:12px 13px;border-radius:10px;color:#657168;font-size:13px;margin:2px 0;display:flex;align-items:center;gap:11px}
+.nav-item:hover,.nav-item.active{background:#edf4ee;color:var(--deep);font-weight:bold}
+.nav-item .symbol{width:19px;text-align:center;font-size:16px}
+.main{min-width:0}
+.welcome{background:linear-gradient(115deg,#123d2d,#286449);border-radius:20px;color:#fff;padding:31px 34px;position:relative;overflow:hidden;margin-bottom:24px}
+.welcome:after{content:"";position:absolute;width:280px;height:280px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-50px;top:-120px;box-shadow:0 0 0 35px rgba(255,255,255,.035),0 0 0 70px rgba(255,255,255,.025)}
+.welcome small{color:#e6c88f;letter-spacing:2px;text-transform:uppercase;font-size:10px;font-weight:bold}
+.welcome h1{font-family:Georgia,serif;font-size:31px;font-weight:normal;margin:12px 0 8px}
+.welcome p{font-size:13px;color:#d8e5dc;margin:0;line-height:1.7;max-width:550px}
+.welcome button{margin-top:20px;background:var(--gold);border:0;border-radius:7px;padding:12px 17px;color:#172d21;font-weight:bold;font-size:12px}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:28px 0 15px}
+.section-title h2{font-size:17px;margin:0}
+.section-title a{font-size:12px;color:var(--green);font-weight:bold}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:19px;box-shadow:var(--shadow)}
+.stat-top{display:flex;justify-content:space-between;align-items:center}
+.stat-icon{width:35px;height:35px;border-radius:10px;background:#edf4ee;display:grid;place-items:center;color:var(--green)}
+.stat small{font-size:11px;color:var(--muted)}
+.stat h3{font-size:23px;margin:13px 0 4px}
+.stat p{font-size:10px;color:#879188;margin:0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:21px;box-shadow:var(--shadow)}
+.order-table{width:100%;border-collapse:collapse;text-align:left}
+.order-table th{font-size:10px;color:#89938b;text-transform:uppercase;letter-spacing:.7px;padding:13px 9px;border-bottom:1px solid var(--line)}
+.order-table td{padding:16px 9px;border-bottom:1px solid #f0f1ee;font-size:12px}
+.order-table tr:last-child td{border:0}
+.order-id{font-weight:bold;color:var(--deep)}
+.status{display:inline-block;padding:6px 9px;border-radius:30px;font-size:10px;font-weight:bold}
+.delivered{background:#eaf5ed;color:#287246}
+.transit{background:#fff4df;color:#9b6a18}
+.processing{background:#edf1fa;color:#526a9c}
+.track{border:1px solid #dce6dd;color:var(--green);background:white;padding:7px 10px;border-radius:6px;font-size:10px;font-weight:bold}
+.wallet-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.wallet-card{background:linear-gradient(120deg,#173e2e,#286448);border-radius:15px;padding:22px;color:white;min-height:155px;position:relative;overflow:hidden}
+.wallet-card.gold{background:linear-gradient(120deg,#8d6930,#c39b53)}
+.wallet-card small{font-size:11px;color:#e0e9e2}
+.wallet-card h2{font-size:27px;margin:14px 0 7px}
+.wallet-card p{font-size:10px;color:#e0e9e2}
+.wallet-card button{background:#fff;color:var(--deep);border:0;padding:9px 13px;border-radius:6px;font-size:11px;font-weight:bold}
+.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.quick-action{border:1px solid var(--line);border-radius:12px;padding:18px 12px;text-align:center;background:#fff}
+.quick-action div{font-size:23px;margin-bottom:9px}
+.quick-action strong{display:block;font-size:12px}
+.quick-action small{font-size:10px;color:var(--muted)}
+.content-section{display:none}
+.content-section.active{display:block}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.info-box{padding:18px;border:1px solid var(--line);border-radius:12px}
+.info-box h3{font-size:13px;margin:0 0 10px}
+.info-box p{font-size:12px;color:var(--muted);line-height:1.7;margin:0}
+.primary-btn{background:var(--deep);color:#fff;border:0;border-radius:7px;padding:11px 15px;font-size:12px;font-weight:bold}
+.secondary-btn{background:#fff;color:var(--deep);border:1px solid var(--line);border-radius:7px;padding:10px 14px;font-size:12px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field label{display:block;font-size:11px;color:#69756d;margin-bottom:7px}
+.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid #dfe5df;border-radius:8px;font:inherit;font-size:12px;background:#fff}
+.field.full{grid-column:1/-1}
+.empty{padding:35px;text-align:center;color:var(--muted);font-size:13px}
+.footer{background:#102f23;color:#cbd7ce;padding:25px 5%;font-size:11px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:35px}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+ .layout{grid-template-columns:1fr;margin:20px auto}
+ .sidebar{padding:12px;display:flex;gap:5px;overflow-x:auto}
+ .user-card,.nav-label{display:none}
+ .nav-item{white-space:nowrap;width:auto;min-width:max-content}
+ .header-links{gap:10px}.header-links a:not(.profile){display:none}
+ .welcome{padding:25px}.welcome h1{font-size:25px}
+ .wallet-grid,.info-grid{grid-template-columns:1fr}
+ .quick-grid{grid-template-columns:repeat(2,1fr)}
+ .panel{overflow-x:auto}
+ .order-table{min-width:570px}
+ .form-grid{grid-template-columns:1fr}
+ .field.full{grid-column:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+ <div>THE FUTURE OF AGRICULTURAL COMMERCE <span>• UGANDA</span></div>
+ <div>Customer Service: KIMZ Support Centre</div>
+</div>
+
+<header class="header">
+ <a class="brand" href="index.html">KIMZ<span>.</span></a>
+ <nav class="header-links">
+  <a href="index.html">Marketplace</a>
+  <a href="products.html">Shop Products</a>
+  <a href="account.html">Account</a>
+  <a class="profile" href="customer.html">My Dashboard</a>
+ </nav>
+</header>
+
+<div class="layout">
+<aside class="sidebar">
+ <div class="user-card">
+  <div class="avatar">C</div>
+  <h3>Customer Account</h3>
+  <p>Welcome to KIMZ Agrimarket</p>
+ </div>
+
+ <div>
+  <div class="nav-label">CUSTOMER CENTRE</div>
+  <button class="nav-item active" data-section="overview"><span class="symbol">⌂</span> Overview</button>
+  <button class="nav-item" data-section="orders"><span class="symbol">▤</span> My Orders</button>
+  <button class="nav-item" data-section="wallet"><span class="symbol">◈</span> My Wallet</button>
+  <button class="nav-item" data-section="addresses"><span class="symbol">⌖</span> Addresses</button>
+  <button class="nav-item" data-section="payments"><span class="symbol">▣</span> Payment Methods</button>
+  <div class="nav-label">ACCOUNT MANAGEMENT</div>
+  <button class="nav-item" data-section="profile"><span class="symbol">♙</span> Personal Information</button>
+  <button class="nav-item" data-section="refunds"><span class="symbol">↩</span> Refunds & Support</button>
+  <button class="nav-item" data-section="settings"><span class="symbol">⚙</span> Settings</button>
+ </div>
+</aside>
+
+<main class="main">
+
+<section id="overview" class="content-section active">
+ <div class="welcome">
+  <small>YOUR KIMZ CUSTOMER EXPERIENCE</small>
+  <h1>Welcome to your marketplace.</h1>
+  <p>Manage your agricultural purchases, monitor deliveries, access your wallet and stay connected to trusted farmers across Uganda.</p>
+  <button onclick="showSection('orders')">VIEW MY ORDERS →</button>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><div class="stat-top"><small>Total Orders</small><span class="stat-icon">▤</span></div><h3 id="totalOrders">0</h3><p>Your purchase history</p></div>
+  <div class="stat"><div class="stat-top"><small>Active Deliveries</small><span class="stat-icon">🚚</span></div><h3 id="activeOrders">0</h3><p>Orders on the way</p></div>
+  <div class="stat"><div class="stat-top"><small>Wallet Balance</small><span class="stat-icon">◈</span></div><h3>UGX 0</h3><p>Demo account balance</p></div>
+  <div class="stat"><div class="stat-top"><small>Saved Addresses</small><span class="stat-icon">⌖</span></div><h3 id="addressCount">0</h3><p>Delivery locations</p></div>
+ </div>
+
+ <div class="section-title"><h2>Recent orders</h2><a href="#" onclick="showSection('orders');return false">View all orders →</a></div>
+ <div class="panel">
+  <table class="order-table">
+   <thead><tr><th>Order</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+   <tbody id="recentOrders"></tbody>
+  </table>
+ </div>
+
+ <div class="section-title"><h2>Quick actions</h2></div>
+ <div class="quick-grid">
+  <button class="quick-action" onclick="location.href='products.html'"><div>🛒</div><strong>Shop Products</strong><small>Explore the marketplace</small></button>
+  <button class="quick-action" onclick="showSection('wallet')"><div>◈</div><strong>My Wallet</strong><small>Manage your balance</small></button>
+  <button class="quick-action" onclick="showSection('addresses')"><div>⌖</div><strong>Addresses</strong><small>Manage delivery locations</small></button>
+  <button class="quick-action" onclick="showSection('orders')"><div>🚚</div><strong>Track Orders</strong><small>Follow your deliveries</small></button>
+  <button class="quick-action" onclick="showSection('refunds')"><div>↩</div><strong>Request Support</strong><small>Get help with purchases</small></button>
+  <button class="quick-action" onclick="showSection('profile')"><div>♙</div><strong>My Profile</strong><small>Update your details</small></button>
+ </div>
+</section>
+
+<section id="orders" class="content-section">
+ <div class="section-title"><h2>My Orders</h2><a href="products.html">Continue shopping →</a></div>
+ <div class="panel">
+  <table class="order-table">
+   <thead><tr><th>Order ID</th><th>Product</th><th>Date</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+   <tbody id="allOrders"></tbody>
+  </table>
+  <div class="empty" id="noOrders">You have no orders yet. Your purchases will appear here.</div>
+ </div>
+</section>
+
+<section id="wallet" class="content-section">
+ <div class="section-title"><h2>My KIMZ Wallet</h2><button class="secondary-btn" id="walletRefresh">↻ Refresh balance</button></div>
+ <div class="wallet-grid">
+  <div class="wallet-card"><small>AVAILABLE WALLET BALANCE</small><h2 id="customerWalletBalance">UGX —</h2><p>Available for purchases on KIMZ Agrimarket</p></div>
+  <div class="wallet-card gold"><small>WALLET SECURITY</small><h2 id="customerWalletStatus">SECURE</h2><p>Deposits are credited only after IntesaPay confirms payment.</p></div>
+ </div>
+ <div class="section-title"><h2>Add money to your wallet</h2></div>
+ <div class="panel">
+  <form id="walletDepositForm" class="form-grid">
+   <div class="field"><label>Deposit amount (UGX)</label><input id="walletDepositAmount" type="number" min="500" max="10000000" step="1" placeholder="e.g. 50000" required></div>
+   <div class="field"><label>Payment network</label><select id="walletDepositMethod"><option value="mtn_momo">MTN Mobile Money</option><option value="airtel_money">Airtel Money</option></select></div>
+   <div class="field full"><label>Mobile money number</label><input id="walletDepositPhone" type="tel" placeholder="0771234567" required></div>
+   <div class="field full"><button class="primary-btn" id="walletDepositSubmit" type="submit">Continue to secure payment</button></div>
+  </form>
+  <div id="walletDepositMessage" class="empty" role="status" aria-live="polite">Your deposit amount is credited in full. KIMZ absorbs the payment processing fee.</div>
+ </div>
+ <div class="section-title"><h2>Recent wallet activity</h2></div>
+ <div class="panel"><table class="order-table"><thead><tr><th>Date</th><th>Activity</th><th>Reference</th><th>Amount</th></tr></thead><tbody id="customerWalletTransactions"></tbody></table><div class="empty" id="customerWalletEmpty">Your wallet transactions will appear here.</div></div>
+ <div class="panel" style="margin-top:16px"><p style="font-size:12px;line-height:1.8;color:#69756d;margin:0">Wallet funds are held as customer wallet balances. A payment prompt is not proof of payment; KIMZ credits your wallet only after the payment provider verifies the transaction. Customer wallet withdrawals are not enabled in this release; eligible order refunds will be handled through a separate authorised refund process.</p></div>
+</section>
+
+<section id="addresses" class="content-section">
+ <div class="section-title"><h2>Saved Addresses</h2><button class="primary-btn" onclick="document.getElementById('addressForm').style.display='block'">+ Add Address</button></div>
+ <div class="panel">
+  <div id="addressList" class="info-grid"></div>
+  <div id="addressEmpty" class="empty">No saved addresses. Add a delivery address to get started.</div>
+ </div>
+ <div class="panel" id="addressForm" style="display:none;margin-top:18px">
+  <h3 style="font-size:15px">Add a delivery address</h3>
+  <form id="newAddressForm" class="form-grid">
+   <div class="field"><label>Address name</label><input id="addressName" placeholder="Home, Farm, Office" required></div>
+   <div class="field"><label>Recipient name</label><input id="recipientName" placeholder="Full name" required></div>
+   <div class="field"><label>Phone number</label><input id="addressPhone" placeholder="+256..." required></div>
+   <div class="field"><label>Region</label><input id="addressRegion" placeholder="e.g. Central" required></div>
+   <div class="field"><label>District</label><input id="addressDistrict" placeholder="e.g. Mukono" required></div>
+   <div class="field full"><label>Detailed location</label><textarea id="addressDetails" rows="3" placeholder="Village, road, nearby landmark..." required></textarea></div>
+   <div class="field full"><button class="primary-btn" type="submit">Save Address</button></div>
+  </form>
+ </div>
+</section>
+
+<section id="payments" class="content-section">
+ <div class="section-title"><h2>Payment Methods</h2></div>
+ <div class="info-grid">
+  <div class="info-box"><h3>MTN Mobile Money</h3><p>Designed for secure mobile-money checkout.</p></div>
+  <div class="info-box"><h3>Airtel Money</h3><p>Designed for supported Airtel Money payments.</p></div>
+  <div class="info-box"><h3>Visa Cards</h3><p>Card payments through an authorised payment gateway.</p></div>
+  <div class="info-box"><h3>Bank Transfer</h3><p>Bank payment instructions and reconciliation.</p></div>
+ </div>
+ <p style="font-size:12px;color:#78827b;margin-top:18px">Payment methods are displayed as planned options. No real payment details are collected or stored in this prototype.</p>
+</section>
+
+<section id="profile" class="content-section">
+ <div class="section-title"><h2>Personal Information</h2></div>
+ <div class="panel">
+  <form id="profileForm" class="form-grid">
+   <div class="field"><label>Full name</label><input id="customerName" placeholder="Your full name"></div>
+   <div class="field"><label>Email address</label><input id="customerEmail" type="email" placeholder="you@example.com"></div>
+   <div class="field"><label>Phone number</label><input id="customerPhone" placeholder="+256..."></div>
+   <div class="field"><label>District</label><input id="customerDistrict" placeholder="Your district"></div>
+   <div class="field full"><button class="primary-btn" type="submit">Save Profile</button></div>
+  </form>
+ </div>
+</section>
+
+<section id="refunds" class="content-section">
+ <div class="section-title"><h2>Refunds & Customer Support</h2></div>
+ <div class="info-grid">
+  <div class="info-box"><h3>Order issue</h3><p>Report missing, damaged, incorrect or delayed products.</p><button class="secondary-btn" style="margin-top:14px" onclick="supportNotice('Order issue')">Report an issue</button></div>
+  <div class="info-box"><h3>Refund request</h3><p>Request a review of an eligible order refund.</p><button class="secondary-btn" style="margin-top:14px" onclick="supportNotice('Refund request')">Request review</button></div>
+  <div class="info-box"><h3>Delivery assistance</h3><p>Get help with your delivery or transporter assignment.</p><button class="secondary-btn" style="margin-top:14px" onclick="supportNotice('Delivery assistance')">Get assistance</button></div>
+  <div class="info-box"><h3>General enquiries</h3><p>Ask questions about using KIMZ Agrimarket.</p><button class="secondary-btn" style="margin-top:14px" onclick="supportNotice('General enquiry')">Contact support</button></div>
+ </div>
+ <div class="panel" style="margin-top:18px">
+  <h3 style="font-size:14px">Support request</h3>
+  <form id="supportForm" class="form-grid">
+   <div class="field"><label>Request category</label><select id="supportCategory"><option>Order issue</option><option>Refund request</option><option>Delivery assistance</option><option>General enquiry</option></select></div>
+   <div class="field"><label>Order ID (if applicable)</label><input id="supportOrder" placeholder="KIMZ-00001"></div>
+   <div class="field full"><label>Describe your issue</label><textarea id="supportMessage" rows="4" placeholder="Explain how we can help..." required></textarea></div>
+   <div class="field full"><button class="primary-btn" type="submit">Submit Request</button></div>
+  </form>
+ </div>
+</section>
+
+<section id="settings" class="content-section">
+ <div class="section-title"><h2>Account Settings</h2></div>
+ <div class="panel">
+  <div class="info-box"><h3>Account security</h3><p>Security settings will include password management, two-factor authentication and active session management after backend integration.</p></div>
+  <div class="info-box" style="margin-top:14px"><h3>Notifications</h3><p>Order confirmations, delivery updates, wallet notifications and important account messages.</p></div>
+  <div class="info-box" style="margin-top:14px"><h3>Privacy</h3><p>Your personal information and transaction history will be protected by access controls and secure data handling in the production platform.</p></div>
+ </div>
+</section>
+
+</main>
+</div>
+
+<footer class="footer">
+ <span>© 2026 KIMZ Agrimarket. All rights reserved.</span>
+ <span>Connecting farmers. Empowering markets. Moving agriculture forward.</span>
+</footer>
+
+<script>
+const demoOrders = [];
+
+function showSection(sectionId) {
+ document.querySelectorAll('.content-section').forEach(section => section.classList.remove('active'));
+ document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+ const section = document.getElementById(sectionId);
+ if (section) section.classList.add('active');
+ const nav = document.querySelector('[data-section="' + sectionId + '"]');
+ if (nav) nav.classList.add('active');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.querySelectorAll('.nav-item').forEach(button => {
+ button.addEventListener('click', () => showSection(button.dataset.section));
+});
+
+function demoNotice() {
+ alert('This is a visual prototype. Secure wallet operations will be enabled after backend and payment integration.');
+}
+
+function supportNotice(category) {
+ document.getElementById('supportCategory').value = category;
+ document.getElementById('supportMessage').focus();
+ document.getElementById('supportMessage').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function renderOrders() {
+ const rows = demoOrders.map(order => `
+ <tr>
+  <td class="order-id">${order.id}</td>
+  <td>${order.product}</td>
+  <td>${order.date}</td>
+  <td>${order.amount}</td>
+  <td><span class="status ${order.statusClass}">${order.status}</span></td>
+  <td><button class="track" onclick="alert('Live tracking will be available after logistics integration.')">Track</button></td>
+ </tr>`).join('');
+
+ document.getElementById('allOrders').innerHTML = rows;
+ document.getElementById('recentOrders').innerHTML = rows;
+ document.getElementById('noOrders').style.display = demoOrders.length ? 'none' : 'block';
+ document.getElementById('totalOrders').textContent = demoOrders.length;
+ document.getElementById('activeOrders').textContent = demoOrders.filter(o => o.statusClass !== 'delivered').length;
+}
+renderOrders();
+
+let addresses = [];
+
+function renderAddresses() {
+ const list = document.getElementById('addressList');
+ list.innerHTML = addresses.map((address,index) => `
+ <div class="info-box">
+  <h3>${escapeHTML(address.name)}</h3>
+  <p><strong>${escapeHTML(address.recipient)}</strong><br>${escapeHTML(address.phone)}<br>${escapeHTML(address.district)}<br>${escapeHTML(address.details)}</p>
+  <button class="secondary-btn" style="margin-top:12px" onclick="deleteAddress(${index})">Remove</button>
+ </div>`).join('');
+ document.getElementById('addressEmpty').style.display = addresses.length ? 'none' : 'block';
+ document.getElementById('addressCount').textContent = addresses.length;
+}
+
+function escapeHTML(value) {
+ return String(value).replace(/[&<>"']/g, character => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[character]));
+}
+
+document.getElementById('newAddressForm').addEventListener('submit', event => {
+ event.preventDefault();
+ addresses.push({
+  name:document.getElementById('addressName').value,
+  recipient:document.getElementById('recipientName').value,
+  phone:document.getElementById('addressPhone').value,
+  district:document.getElementById('addressDistrict').value,
+  details:document.getElementById('addressDetails').value
+ });
+ renderAddresses();
+ event.target.reset();
+ document.getElementById('addressForm').style.display='none';
+});
+
+function deleteAddress(index) {
+ addresses.splice(index,1);
+ renderAddresses();
+}
+
+document.getElementById('profileForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ alert('Profile details are currently a preview. Real account saving requires authentication and a database.');
+});
+
+document.getElementById('supportForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ alert('Your support form is a prototype only. Requests will be submitted to the KIMZ support system after backend integration.');
+ event.target.reset();
+});
+
+renderAddresses();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<script src="dashboard-live.js"></script>
+<script src="customer-orders.js"></script>
+<script src="financial-live.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+/* KIMZ Agrimarket live dashboards: read-only, RLS-enforced data layer. */
+(() => {
+  'use strict';
+  const sb = window.kimzSupabase;
+  const page = location.pathname.split('/').pop();
+  const expected = ({'farmer.html':'farmer','customer.html':'customer','transporter.html':'transporter','admin.html':'admin'})[page];
+  const $ = (id) => document.getElementById(id);
+  const money = (v) => 'UGX ' + new Intl.NumberFormat('en-UG').format(Number(v || 0));
+  const date = (v) => v ? new Date(v).toLocaleDateString('en-UG',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+  const set = (id, value) => { const el=$(id); if(el) el.textContent=value; };
+  const cell = (tr, value) => { const td=document.createElement('td'); td.textContent=(value===null||value===undefined||value==='')?'—':String(value); tr.appendChild(td); };
+  const row = (tbody, values) => { const tr=document.createElement('tr'); values.forEach(v=>cell(tr,v)); tbody.appendChild(tr); };
+  const clear = (id) => { const el=$(id); if(el) el.replaceChildren(); return el; };
+  const statusText = (v) => String(v||'pending').replace(/_/g,' ').toUpperCase();
+  function addPanel(sectionId, heading, headers, rows) {
+    const section=$(sectionId); if(!section) return;
+    let panel=section.querySelector('[data-live-panel]');
+    if(!panel){ panel=document.createElement('div'); panel.className='panel table-wrap'; panel.dataset.livePanel='true'; const h=document.createElement('h3'); h.textContent=heading; h.style.margin='0 0 14px'; panel.appendChild(h); const table=document.createElement('table'); const thead=document.createElement('thead'); const hr=document.createElement('tr'); headers.forEach(x=>cell(hr,x)); thead.appendChild(hr); table.appendChild(thead); const body=document.createElement('tbody'); body.dataset.liveRows='true'; table.appendChild(body); panel.appendChild(table); section.appendChild(panel); }
+    const body=panel.querySelector('[data-live-rows]'); body.replaceChildren();
+    if(!rows.length){ const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=headers.length; td.textContent='No live records yet.'; tr.appendChild(td); body.appendChild(tr); }
+    else rows.forEach(values=>row(body,values));
+  }
+  function showError(message){ let box=$('kimzLiveError'); if(!box){box=document.createElement('div');box.id='kimzLiveError';box.style.cssText='margin:16px 0;padding:13px 16px;border:1px solid #efd9a9;background:#fff8e8;color:#70551f;border-radius:9px;font:12px/1.6 Arial'; document.querySelector('main')?.prepend(box);} box.textContent=message; }
+  async function start(){
+    document.body.style.visibility='hidden';
+    if(!sb){document.body.style.visibility='visible';showError('KIMZ could not load its secure database connection. Refresh while connected to the internet.');return;}
+    const {data:{user},error:authError}=await sb.auth.getUser();
+    if(authError||!user){location.replace('account.html');return;}
+    const {data:profile,error:profileError}=await sb.from('profiles').select('id,role,display_name,phone,is_active').eq('id',user.id).maybeSingle();
+    if(profileError||!profile){document.body.style.visibility='visible';showError('Your account profile could not be loaded. Please sign out and sign in again.');return;}
+    if(profile.role!==expected){location.replace(({farmer:'farmer.html',customer:'customer.html',transporter:'transporter.html',admin:'admin.html'})[profile.role]||'account.html');return;}
+    if(profile.is_active===false){document.body.style.visibility='visible';showError('This account is currently inactive. Contact KIMZ support.');return;}
+    document.body.style.visibility='visible';
+    if(expected==='admin'){
+      if(window.initKimzAdminConsole) await window.initKimzAdminConsole(user,profile);
+      else showError('The administrator console module could not be loaded. Refresh the page.');
+      return;
+    }
+    if(expected==='farmer') await farmer(user,profile);
+    if(expected==='customer') await customer(user,profile);
+    if(expected==='transporter') await transporter(user,profile);
+  }
+  async function farmer(user,profile){
+    const [{data:fp,error:fe},{data:products,error:pe},{data:wallet},{data:tx},{data:items,error:ie}]=await Promise.all([
+      sb.from('farmer_profiles').select('farm_name,region,district,verification_status').eq('farmer_id',user.id).maybeSingle(),
+      sb.from('products').select('id,name,unit,price,stock_quantity,status,created_at,categories(name)').eq('farmer_id',user.id).order('created_at',{ascending:false}),
+      sb.from('wallets').select('balance').eq('user_id',user.id).maybeSingle(),
+      sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').order('created_at',{ascending:false}).limit(15),
+      sb.from('order_items').select('id,product_name_snapshot,quantity,line_total,created_at,order_id').eq('farmer_id',user.id).order('created_at',{ascending:false}).limit(30)
+    ]);
+    if(fe) showError('Farmer profile could not be read: '+fe.message);
+    if(pe) showError('Product records could not be read: '+pe.message);
+    const farm=fp?.farm_name||profile.display_name||'Farmer account'; set('sideFarmName',farm);
+    set('verificationBadge',statusText(fp?.verification_status));
+    if($('verificationBadge')) $('verificationBadge').className='verify';
+    const list=products||[]; set('productCount',list.length); set('stockCount',list.reduce((n,p)=>n+Number(p.stock_quantity||0),0));
+    const statH3=$('overview')?.querySelectorAll('.stats .stat h3'); if(statH3?.[1]) statH3[1].textContent=(items||[]).length;
+    if(statH3?.[2]) statH3[2].textContent=money(wallet?.balance);
+    if(statH3?.[3]) statH3[3].textContent=list.reduce((n,p)=>n+Number(p.stock_quantity||0),0).toLocaleString('en-UG');
+    const pbody=clear('productRows'); if(pbody){list.forEach(p=>row(pbody,[p.name,p.categories?.name||'—',money(p.price)+' / '+p.unit,p.stock_quantity,statusText(p.status)]));}
+    if($('productEmpty')) $('productEmpty').style.display=list.length?'none':'block';
+    const ibody=clear('inventoryRows'); if(ibody) list.forEach(p=>row(ibody,[p.name,p.stock_quantity,p.unit,Number(p.stock_quantity)<=0?'OUT OF STOCK':Number(p.stock_quantity)<=10?'LOW STOCK':'AVAILABLE','Managed in product listing']));
+    set('inventoryProducts',list.length);set('inventoryUnits',list.reduce((n,p)=>n+Number(p.stock_quantity||0),0));set('lowStock',list.filter(p=>Number(p.stock_quantity)>0&&Number(p.stock_quantity)<=10).length);set('outStock',list.filter(p=>Number(p.stock_quantity)<=0).length);
+    const orderRows=(items||[]).map(i=>[i.product_name_snapshot, i.quantity, money(i.line_total),date(i.created_at)]); addPanel('orders','Live order items',['Product','Quantity','Product value','Date'],orderRows);
+    addPanel('transactions','Wallet activity',['Type','Amount','Description','Date'],(tx||[]).filter(t=>t.wallet_id).map(t=>[statusText(t.transaction_type),money(t.amount),t.description,date(t.created_at)]));
+    const earn=document.querySelector('#earnings .earning-card h2'); if(earn) earn.textContent=money(wallet?.balance);
+    if(ie) showError('Some farmer order records could not be loaded: '+ie.message);
+    if(fp?.verification_status!=='approved') showError('Your farmer account is '+statusText(fp?.verification_status||'pending')+'. Product selling is unavailable until KIMZ approves your verification.');
+    if (window.initKimzFarmerProducts) await window.initKimzFarmerProducts(user, fp);
+  }
+  async function customer(user,profile){
+    const [{data:orders,error:oe},{data:wallet},{data:tx},{data:addresses}]=await Promise.all([
+      sb.from('orders').select('id,order_number,status,total_amount,created_at,order_items(product_name_snapshot,quantity),deliveries(tracking_code,status,delivery_mode,delivery_fee)').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
+      sb.from('wallets').select('balance').eq('user_id',user.id).maybeSingle(),
+      sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').order('created_at',{ascending:false}).limit(20),
+      sb.from('addresses').select('id').eq('user_id',user.id)
+    ]);
+    if(oe) showError('Your order history could not be loaded: '+oe.message);
+    const list=orders||[];set('totalOrders',list.length);set('addressCount',(addresses||[]).length);
+    const active=list.filter(o=>!['delivered','cancelled','refunded'].includes(String(o.status).toLowerCase()));set('activeOrders',active.length);
+    const deliveryTotal=document.querySelector('#overview .stats .stat:nth-child(3) h3');if(deliveryTotal)deliveryTotal.textContent=money(wallet?.balance);
+    const refundResult=list.length?await sb.from('refund_requests').select('order_id,status').in('order_id',list.map(o=>o.id)):({data:[],error:null});
+    const refundMap=new Map((refundResult.data||[]).map(x=>[x.order_id,x.status]));
+    if(refundResult.error)showError('Refund request status could not be loaded: '+refundResult.error.message);
+    const recent=clear('recentOrders');if(recent)list.slice(0,5).forEach(o=>row(recent,[o.order_number,date(o.created_at),money(o.total_amount),statusText(o.status),o.deliveries?.[0]?.tracking_code||'Awaiting dispatch']));
+    const all=clear('allOrders');if(all)list.forEach(o=>{
+      const tr=document.createElement('tr');
+      const names=(o.order_items||[]).map(i=>i.product_name_snapshot+' × '+i.quantity).join(', ')||'Order items';
+      [o.order_number,names,date(o.created_at),money(o.total_amount),statusText(o.status)].forEach(v=>cell(tr,v));
+      const action=document.createElement('td');
+      const existing=refundMap.get(o.id);
+      if(existing){action.textContent='Refund '+statusText(existing);}
+      else if(['paid','confirmed','processing'].includes(String(o.status).toLowerCase())){
+        const b=document.createElement('button');b.type='button';b.textContent='Request refund';b.dataset.requestRefund=o.id;b.className='secondary-btn';b.style.cssText='padding:7px 10px;font-size:11px';action.appendChild(b);
+      } else action.textContent=o.deliveries?.[0]?.tracking_code||'—';
+      tr.appendChild(action);all.appendChild(tr);
+    });
+    if(all){all.addEventListener('click',async e=>{const b=e.target.closest('[data-request-refund]');if(!b)return;const reason=prompt('Tell KIMZ why you are requesting a refund (at least 5 characters):');if(!reason||reason.trim().length<5)return;if(!confirm('Submit a full-order refund request? If approved, the refund will be credited to your KIMZ wallet.'))return;b.disabled=true;const {data,error}=await sb.rpc('request_kimz_refund',{p_order_id:b.dataset.requestRefund,p_reason:reason.trim()});if(error){alert('Refund request could not be submitted: '+error.message);b.disabled=false;return;}alert('Your refund request has been submitted. Status: '+(data?.status||'requested')+'.');await customer(user,profile);});}
+    if($('noOrders'))$('noOrders').style.display=list.length?'none':'block';
+    const cards=document.querySelectorAll('#wallet .wallet-card');if(cards[0]?.querySelector('h2'))cards[0].querySelector('h2').textContent=money(wallet?.balance);if(cards[1]?.querySelector('h2'))cards[1].querySelector('h2').textContent=(tx||[]).length+' transactions';
+    addPanel('wallet','Recent wallet transactions',['Type','Amount','Description','Date'],(tx||[]).map(t=>[statusText(t.transaction_type),money(t.amount),t.description,date(t.created_at)]));
+    if($('profileForm')){const name=$('profileForm').querySelector('input');if(name&&profile.display_name)name.value=profile.display_name;}
+  }
+  async function transporter(user,profile){
+    const [{data:tp,error:te},{data:deliveries,error:de},{data:wallet},{data:tx}]=await Promise.all([
+      sb.from('transporter_profiles').select('business_name,vehicle_type,vehicle_registration,service_regions,verification_status').eq('transporter_id',user.id).maybeSingle(),
+      sb.from('deliveries').select('id,order_id,status,delivery_fee,tracking_code,assigned_at,picked_up_at,delivered_at,delivery_mode').eq('transporter_id',user.id).order('created_at',{ascending:false}).limit(100),
+      sb.from('wallets').select('balance').eq('user_id',user.id).maybeSingle(),
+      sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').order('created_at',{ascending:false}).limit(20)
+    ]);
+    if(te)showError('Transporter profile could not be loaded: '+te.message);if(de)showError('Assigned deliveries could not be loaded: '+de.message);
+    const list=deliveries||[];const done=list.filter(d=>['delivered','completed'].includes(String(d.status).toLowerCase()));const active=list.filter(d=>!['delivered','completed','cancelled'].includes(String(d.status).toLowerCase()));
+    set('totalDeliveries',done.length);set('activeDeliveries',active.length);
+    const stats=document.querySelectorAll('#overview .stats .stat h3');if(stats[2])stats[2].textContent=money(wallet?.balance);if(stats[3])stats[3].textContent=tp?.verification_status==='approved'?'Verified':'Pending';
+    addPanel('assignments','Assigned delivery jobs',['Tracking code','Delivery mode','Fee','Status','Assigned'],active.map(d=>[d.tracking_code||d.id.slice(0,8),d.delivery_mode,money(d.delivery_fee),statusText(d.status),date(d.assigned_at)]));
+    const actionSection=$('assignments');
+    if(actionSection){
+      let actionPanel=actionSection.querySelector('[data-transporter-actions]');
+      if(!actionPanel){actionPanel=document.createElement('div');actionPanel.className='panel table-wrap';actionPanel.dataset.transporterActions='true';const h=document.createElement('h3');h.textContent='Update delivery progress';h.style.margin='0 0 14px';actionPanel.appendChild(h);const table=document.createElement('table');const head=document.createElement('thead');const hr=document.createElement('tr');['Tracking code','Current stage','Next action'].forEach(v=>cell(hr,v));head.appendChild(hr);table.appendChild(head);const body=document.createElement('tbody');body.dataset.transporterActionRows='true';table.appendChild(body);actionPanel.appendChild(table);actionSection.appendChild(actionPanel);}
+      const body=actionPanel.querySelector('[data-transporter-action-rows]');body.replaceChildren();
+      const actionable=active.filter(d=>['assigned','picked_up','in_transit'].includes(d.status));
+      if(!actionable.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=3;td.textContent='No assigned deliveries require an update.';tr.appendChild(td);body.appendChild(tr);}
+      actionable.forEach(d=>{const tr=document.createElement('tr');cell(tr,d.tracking_code||d.id.slice(0,8));cell(tr,statusText(d.status));const td=document.createElement('td');const b=document.createElement('button');b.type='button';b.className='secondary-btn';b.textContent=d.status==='assigned'?'Confirm pickup':d.status==='picked_up'?'Start transit':'Confirm delivery';b.addEventListener('click',async()=>{const next=d.status==='assigned'?'picked_up':d.status==='picked_up'?'in_transit':'delivered';const promptText=next==='delivered'?'Confirm that the customer has received the order. This releases eligible farmer earnings.':'Confirm update to '+next.replace('_',' ')+'?';if(!confirm(promptText))return;b.disabled=true;const {data,error}=await sb.rpc('transporter_update_kimz_delivery',{p_delivery_id:d.id,p_next_status:next});if(error){alert('Delivery update failed: '+error.message);b.disabled=false;return;}alert('Delivery updated: '+statusText(next));await transporter(user,profile);});td.appendChild(b);tr.appendChild(td);body.appendChild(tr);});
+    }
+    addPanel('active','Current deliveries',['Tracking code','Delivery mode','Status','Pickup date'],active.map(d=>[d.tracking_code||d.id.slice(0,8),d.delivery_mode,statusText(d.status),date(d.picked_up_at)]));
+    addPanel('history','Completed deliveries',['Tracking code','Delivery mode','Completed','Fee'],done.map(d=>[d.tracking_code||d.id.slice(0,8),d.delivery_mode,date(d.delivered_at),money(d.delivery_fee)]));
+    const cards=document.querySelectorAll('#earnings .earning-card h2');if(cards[0])cards[0].textContent=money(wallet?.balance);if(cards[1])cards[1].textContent=money(done.reduce((n,d)=>n+Number(d.delivery_fee||0),0));
+    addPanel('payouts','Wallet activity',['Type','Amount','Description','Date'],(tx||[]).map(t=>[statusText(t.transaction_type),money(t.amount),t.description,date(t.created_at)]));
+    if($('businessName'))$('businessName').value=tp?.business_name||'';
+    if($('vehicleType'))$('vehicleType').value=tp?.vehicle_type||'';
+    if($('vehicleRegistration'))$('vehicleRegistration').value=tp?.vehicle_registration||'';
+    if($('serviceRegions'))$('serviceRegions').value=(tp?.service_regions||[]).join(', ');
+    const profileForm=$('transporterProfileForm');
+    if(profileForm&&!profileForm.dataset.bound){profileForm.dataset.bound='true';profileForm.addEventListener('submit',async e=>{e.preventDefault();const businessName=$('businessName').value.trim();const vehicleType=$('vehicleType').value.trim();const vehicleRegistration=$('vehicleRegistration').value.trim();const regions=$('serviceRegions').value.split(',').map(x=>x.trim()).filter(Boolean);if(!businessName||!vehicleType||!vehicleRegistration||!regions.length){alert('Complete all transporter and vehicle details. Separate service areas with commas.');return;}const b=profileForm.querySelector('button[type="submit"]');b.disabled=true;b.textContent='SUBMITTING…';const {data,error}=await sb.rpc('submit_kimz_transporter_profile',{p_business_name:businessName,p_vehicle_type:vehicleType,p_vehicle_registration:vehicleRegistration,p_service_regions:regions});if(error){alert('Application could not be saved: '+error.message);b.disabled=false;b.textContent='SUBMIT / UPDATE APPLICATION';return;}alert('Transporter details saved. Your application is '+statusText(data?.verification_status||'pending')+'. KIMZ must verify your supporting documents before assignments are enabled.');await transporter(user,profile);});}
+    if(tp?.verification_status!=='approved')showError('Your transporter account is '+statusText(tp?.verification_status||'pending')+'. Submit your vehicle details and wait for KIMZ approval before receiving assignments.');
+  }
+  document.addEventListener('DOMContentLoaded',start);
+})();

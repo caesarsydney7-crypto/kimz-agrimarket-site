@@ -1,0 +1,299 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KIMZ Logistics | Transporter Operations</title>
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--forest:#123d2d;--green:#286448;--gold:#c69b50;--cream:#f5f6f2;--ink:#202a24;--muted:#7b877e;--line:#e7ece7;--white:#fff;--shadow:0 12px 35px #153b2810}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);font-family:Arial,sans-serif;color:var(--ink)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{text-decoration:none;color:inherit}
+.topbar{background:var(--forest);color:#e2eae3;padding:11px 4%;display:flex;justify-content:space-between;gap:12px;font-size:11px}
+.topbar strong{color:#e4c58e}
+.header{height:74px;background:white;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:0 4%}
+.logo{font-size:25px;font-weight:900;color:var(--forest);letter-spacing:-1px}
+.logo span{color:var(--gold)}
+.header-links{display:flex;gap:22px;align-items:center;font-size:12px;color:#627067}
+.header-links a:hover{color:var(--green)}
+.header-account{padding:10px 14px;background:#edf4ee;border-radius:30px;color:var(--forest);font-weight:bold}
+.layout{max-width:1550px;margin:auto;padding:28px 3%;display:grid;grid-template-columns:245px minmax(0,1fr);gap:25px}
+.sidebar{background:white;border:1px solid var(--line);border-radius:17px;padding:20px;height:max-content;box-shadow:var(--shadow)}
+.driver-profile{border-bottom:1px solid var(--line);padding:8px 5px 20px}
+.driver-avatar{width:50px;height:50px;background:#edf4ee;border-radius:13px;display:grid;place-items:center;font-size:24px;color:var(--forest);margin-bottom:12px}
+.driver-profile h3{font-size:15px;margin:0 0 5px}
+.driver-profile p{font-size:11px;color:var(--muted);margin:0 0 11px}
+.status{display:inline-block;padding:6px 9px;border-radius:30px;font-size:9px;font-weight:bold}
+.pending{background:#fff3df;color:#9a6b19}
+.approved{background:#eaf4ec;color:#286a42}
+.nav-label{font-size:9px;color:#9ba49c;letter-spacing:1.4px;font-weight:bold;margin:21px 0 9px}
+.nav-item{width:100%;border:0;background:transparent;padding:12px;border-radius:9px;text-align:left;display:flex;gap:11px;align-items:center;font-size:12px;color:#657168;margin:2px 0}
+.nav-item:hover,.nav-item.active{background:#edf4ee;color:var(--forest);font-weight:bold}
+.nav-icon{width:19px;text-align:center;font-size:16px}
+.main{min-width:0}
+.section{display:none}
+.section.active{display:block}
+.hero{background:linear-gradient(115deg,#123d2d,#28674a);color:white;padding:31px;border-radius:19px;position:relative;overflow:hidden;margin-bottom:22px}
+.hero:after{content:"";position:absolute;width:270px;height:270px;border:1px solid #ffffff22;border-radius:50%;right:-60px;top:-120px;box-shadow:0 0 0 40px #ffffff08,0 0 0 80px #ffffff06}
+.hero small{font-size:10px;letter-spacing:2px;color:#e5c68e;font-weight:bold}
+.hero h1{font:normal 30px Georgia,serif;margin:13px 0 8px}
+.hero p{font-size:12px;color:#d9e7dc;line-height:1.8;max-width:590px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:19px}
+.gold-btn{background:var(--gold);border:0;border-radius:7px;padding:12px 16px;color:#1c3023;font-size:11px;font-weight:bold}
+.outline-btn{background:transparent;border:1px solid #ffffff80;color:white;padding:11px 15px;border-radius:7px;font-size:11px}
+.notice{padding:14px 16px;background:#fff7e8;border:1px solid #f0e2c6;color:#795c2a;border-radius:10px;font-size:11px;line-height:1.7;margin-bottom:16px}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:25px 0 14px}
+.heading h2{font-size:17px;margin:0}
+.heading p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.stat-top{display:flex;justify-content:space-between;align-items:center}
+.stat small{font-size:10px;color:var(--muted)}
+.stat-icon{width:34px;height:34px;border-radius:10px;background:#edf4ee;color:var(--green);display:grid;place-items:center}
+.stat h3{font-size:22px;margin:13px 0 4px}
+.stat p{font-size:10px;color:var(--muted);margin:0}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:20px;box-shadow:var(--shadow)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;min-width:630px}
+th{font-size:9px;color:#8b968d;text-transform:uppercase;letter-spacing:.8px;padding:13px 9px;border-bottom:1px solid var(--line)}
+td{font-size:11px;padding:15px 9px;border-bottom:1px solid #eff1ed}
+tbody tr:last-child td{border:0}
+.primary{background:var(--forest);color:white;border:0;border-radius:7px;padding:11px 15px;font-size:11px;font-weight:bold}
+.secondary{background:white;border:1px solid var(--line);border-radius:7px;padding:9px 12px;font-size:10px;color:var(--forest)}
+.action{background:white;border:1px solid #dce5dd;color:var(--green);padding:7px 10px;border-radius:6px;font-size:10px;font-weight:bold}
+.pill{display:inline-block;padding:6px 9px;border-radius:30px;font-size:9px;font-weight:bold}
+.pill.green{background:#eaf4ec;color:#286a42}
+.pill.gold{background:#fff3df;color:#9a6b19}
+.pill.blue{background:#edf1fa;color:#52699a}
+.pill.red{background:#fcebea;color:#a13f39}
+.empty{padding:30px;text-align:center;color:var(--muted);font-size:12px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field label{display:block;font-size:10px;color:#69756c;margin-bottom:7px}
+.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid #dfe5df;border-radius:8px;background:white;font-size:12px}
+.field.full{grid-column:1/-1}
+.card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.feature-card{background:white;border:1px solid var(--line);border-radius:13px;padding:18px}
+.feature-card h3{font-size:13px;margin:0 0 9px}
+.feature-card p{font-size:10px;color:var(--muted);line-height:1.7}
+.earning-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.earning-card{padding:23px;border-radius:14px;background:linear-gradient(120deg,#173e2e,#286448);color:white}
+.earning-card.gold{background:linear-gradient(120deg,#88632f,#c49b54)}
+.earning-card small{font-size:10px;color:#e3eae3}
+.earning-card h2{font-size:26px;margin:14px 0 6px}
+.earning-card p{font-size:10px;color:#e3eae3;line-height:1.6}
+.map-placeholder{min-height:210px;background:linear-gradient(135deg,#e7efe5,#f1f3eb);border-radius:12px;display:grid;place-items:center;text-align:center;padding:20px;color:var(--forest)}
+.map-placeholder strong{display:block;font-size:15px;margin-bottom:7px}
+.map-placeholder span{font-size:11px;color:#68766b;line-height:1.7}
+.footer{background:#102f23;color:#d1ddd3;padding:22px 4%;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:10px}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.card-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+ .layout{grid-template-columns:1fr;padding:17px 3%}
+ .sidebar{display:flex;overflow-x:auto;padding:10px;gap:3px}
+ .driver-profile,.nav-label{display:none}
+ .nav-item{width:auto;min-width:max-content;padding:10px}
+ .header-links a:not(.header-account){display:none}
+ .hero{padding:24px}.hero h1{font-size:24px}
+ .earning-grid{grid-template-columns:1fr}
+ .form-grid{grid-template-columns:1fr}
+ .field.full{grid-column:auto}
+ .card-grid{grid-template-columns:1fr}
+}
+@media(max-width:430px){.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+ <span>KIMZ LOGISTICS NETWORK <strong>• UGANDA</strong></span>
+ <span>Transporter Operations Centre</span>
+</div>
+
+<header class="header">
+ <a class="logo" href="index.html">KIMZ<span>.</span></a>
+ <div class="header-links">
+  <a href="index.html">Marketplace</a>
+  <a href="farmer.html">Farmer Centre</a>
+  <a href="customer.html">Customer Centre</a>
+  <a class="header-account" href="account.html">My Account</a>
+ </div>
+</header>
+
+<div class="layout">
+<aside class="sidebar">
+ <div class="driver-profile">
+  <div class="driver-avatar">🚚</div>
+  <h3 id="driverSideName">Transporter Account</h3>
+  <p>Driver / Logistics Partner</p>
+  <span class="status pending" id="driverStatus">PENDING VERIFICATION</span>
+ </div>
+ <div>
+  <div class="nav-label">OPERATIONS</div>
+  <button class="nav-item active" data-section="overview"><span class="nav-icon">⌂</span> Overview</button>
+  <button class="nav-item" data-section="assignments"><span class="nav-icon">▤</span> Delivery Assignments</button>
+  <button class="nav-item" data-section="active"><span class="nav-icon">🚚</span> Active Deliveries</button>
+  <button class="nav-item" data-section="history"><span class="nav-icon">◷</span> Delivery History</button>
+  <button class="nav-item" data-section="routes"><span class="nav-icon">⌖</span> Routes & Locations</button>
+  <div class="nav-label">FINANCIAL MANAGEMENT</div>
+  <button class="nav-item" data-section="earnings"><span class="nav-icon">◈</span> Earnings</button>
+  <button class="nav-item" data-section="payouts"><span class="nav-icon">↗</span> Payouts</button>
+  <div class="nav-label">ACCOUNT MANAGEMENT</div>
+  <button class="nav-item" data-section="verification"><span class="nav-icon">✓</span> Verification</button>
+  <button class="nav-item" data-section="vehicle"><span class="nav-icon">▣</span> Vehicle Profile</button>
+  <button class="nav-item" data-section="settings"><span class="nav-icon">⚙</span> Settings</button>
+ </div>
+</aside>
+
+<main class="main">
+
+<section class="section active" id="overview">
+ <div class="hero">
+  <small>THE KIMZ DELIVERY NETWORK</small>
+  <h1>Move agriculture forward.</h1>
+  <p>Your logistics workspace connects farmers, customers and transport partners. Manage assignments, coordinate shipments and monitor your delivery performance.</p>
+  <div class="hero-actions">
+   <button class="gold-btn" onclick="showSection('assignments')">VIEW ASSIGNMENTS →</button>
+   <button class="outline-btn" onclick="showSection('earnings')">VIEW EARNINGS</button>
+  </div>
+ </div>
+
+ <div class="notice"><strong>Verification required:</strong> Transporters must complete identity, vehicle and operational checks before receiving live delivery assignments. This is a demonstration dashboard.</div>
+
+ <div class="stats">
+  <div class="stat"><div class="stat-top"><small>Total Deliveries</small><span class="stat-icon">▤</span></div><h3 id="totalDeliveries">0</h3><p>Completed delivery records</p></div>
+  <div class="stat"><div class="stat-top"><small>Active Deliveries</small><span class="stat-icon">🚚</span></div><h3 id="activeDeliveries">0</h3><p>Currently assigned</p></div>
+  <div class="stat"><div class="stat-top"><small>Delivery Earnings</small><span class="stat-icon">◈</span></div><h3>UGX 0</h3><p>Illustrative balance</p></div>
+  <div class="stat"><div class="stat-top"><small>Performance Rating</small><span class="stat-icon">★</span></div><h3>—</h3><p>Awaiting completed deliveries</p></div>
+ </div>
+
+ <div class="heading"><h2>Operations snapshot</h2></div>
+ <div class="card-grid">
+  <div class="feature-card"><h3>🚚 KIMZ Fleet</h3><p>Delivery assignments managed by KIMZ-owned transport operations.</p><span class="pill green">PLANNED NETWORK</span></div>
+  <div class="feature-card"><h3>🤝 Independent Partners</h3><p>Verified external drivers and transport companies supporting deliveries.</p><span class="pill blue">PARTNER NETWORK</span></div>
+  <div class="feature-card"><h3>📦 Shipment Management</h3><p>Pickup, dispatch, delivery confirmation and issue reporting.</p><span class="pill gold">OPERATIONS MODULE</span></div>
+ </div>
+
+ <div class="heading"><h2>Recent delivery activity</h2></div>
+ <div class="panel"><div class="empty">No delivery records are connected yet.</div></div>
+</section>
+
+<section class="section" id="assignments">
+ <div class="heading"><div><h2>Delivery Assignments</h2><p>Review and manage available delivery jobs.</p></div></div>
+ <div class="notice">Live assignments will only be offered to verified transporters with eligible vehicles and service coverage.</div>
+ <div class="panel">
+  <div class="table-wrap">
+   <table><thead><tr><th>Shipment ID</th><th>Pickup</th><th>Destination</th><th>Load</th><th>Delivery Fee</th><th>Status</th><th>Action</th></tr></thead>
+   <tbody id="assignmentRows"></tbody></table>
+  </div>
+  <div class="empty" id="assignmentEmpty">There are currently no available assignments in this prototype.</div>
+ </div>
+</section>
+
+<section class="section" id="active">
+ <div class="heading"><div><h2>Active Deliveries</h2><p>Monitor assigned shipments and delivery progress.</p></div></div>
+ <div class="panel">
+  <div class="table-wrap"><table><thead><tr><th>Shipment ID</th><th>Pickup</th><th>Destination</th><th>Status</th><th>Update</th></tr></thead><tbody id="activeRows"></tbody></table></div>
+  <div class="empty" id="activeEmpty">You have no active deliveries.</div>
+ </div>
+</section>
+
+<section class="section" id="history">
+ <div class="heading"><div><h2>Delivery History</h2><p>Your completed shipment records.</p></div></div>
+ <div class="panel">
+  <div class="table-wrap"><table><thead><tr><th>Shipment ID</th><th>Pickup</th><th>Destination</th><th>Completion</th><th>Fee</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+  <div class="empty" id="historyEmpty">Completed deliveries will appear here.</div>
+ </div>
+</section>
+
+<section class="section" id="routes">
+ <div class="heading"><div><h2>Routes & Locations</h2><p>Plan and monitor shipment routes.</p></div></div>
+ <div class="panel">
+  <div class="map-placeholder"><div><strong>⌖ Route management workspace</strong><span>Live maps, pickup coordinates, route optimisation and estimated arrival times will be connected during logistics integration.</span></div></div>
+  <div class="form-grid" style="margin-top:18px">
+   <div class="field"><label>Pickup location</label><input id="routePickup" placeholder="Enter pickup location"></div>
+   <div class="field"><label>Delivery destination</label><input id="routeDestination" placeholder="Enter destination"></div>
+   <div class="field full"><button class="primary" onclick="previewRoute()">Prepare Route Preview</button></div>
+  </div>
+  <div id="routeResult" style="font-size:12px;color:var(--green);margin-top:15px"></div>
+ </div>
+</section>
+
+<section class="section" id="earnings">
+ <div class="heading"><div><h2>Transporter Earnings</h2><p>Monitor delivery fees and eligible settlements.</p></div></div>
+ <div class="earning-grid">
+  <div class="earning-card"><small>AVAILABLE EARNINGS</small><h2>UGX 0</h2><p>Illustrative balance. No actual money is held in this prototype.</p></div>
+  <div class="earning-card gold"><small>COMPLETED DELIVERY FEES</small><h2>UGX 0</h2><p>Actual transport remuneration will follow the agreed delivery contract.</p></div>
+ </div>
+ <div class="heading"><h2>How transporter payments work</h2></div>
+ <div class="panel">
+  <p style="font-size:12px;color:var(--muted);line-height:1.8">Transporter remuneration is separate from the KIMZ 20% marketplace product commission. The delivery fee is calculated under the agreed logistics pricing and allocation rules. The platform will record the fee, assigned transporter, delivery confirmation and settlement status.</p>
+ </div>
+</section>
+
+<section class="section" id="payouts">
+ <div class="heading"><div><h2>Payout Management</h2><p>Manage eligible transporter settlements.</p></div></div>
+ <div class="notice">Payouts are not active in this prototype. Live settlements will require verified transporter identity, approved payout details and confirmed completed deliveries.</div>
+ <div class="panel">
+  <form id="payoutForm" class="form-grid">
+   <div class="field"><label>Requested amount (UGX)</label><input id="payoutAmount" type="number" min="1" required placeholder="Enter amount"></div>
+   <div class="field"><label>Payout channel</label><select id="payoutChannel"><option>MTN Mobile Money</option><option>Airtel Money</option><option>Bank Transfer</option></select></div>
+   <div class="field full"><label>Registered payout destination</label><input id="payoutDestination" required placeholder="Phone number or bank details"></div>
+   <div class="field full"><button class="primary" type="submit">Submit Preview Request</button></div>
+  </form>
+ </div>
+</section>
+
+<section class="section" id="verification">
+ <div class="heading"><div><h2>Transporter application</h2><p>Submit your business and vehicle details for KIMZ review.</p></div></div>
+ <div class="notice">Your application remains pending until KIMZ checks your identity, vehicle registration, licence and insurance. Do not upload or send sensitive identity documents through public chat.</div>
+ <div class="panel">
+  <form id="transporterProfileForm" class="form-grid">
+   <div class="field"><label>Legal name / transport business name</label><input id="businessName" required minlength="2" maxlength="120" placeholder="Registered name"></div>
+   <div class="field"><label>Vehicle type</label><select id="vehicleType" required><option value="">Choose vehicle</option><option>Motorcycle</option><option>Pickup truck</option><option>Small delivery van</option><option>Medium truck</option><option>Heavy truck</option><option>Refrigerated vehicle</option><option>Other</option></select></div>
+   <div class="field"><label>Vehicle registration</label><input id="vehicleRegistration" required minlength="3" maxlength="40" placeholder="e.g. UXX 123A"></div>
+   <div class="field"><label>Service districts / areas</label><input id="serviceRegions" required placeholder="e.g. Mukono, Kampala, Wakiso"></div>
+   <div class="field full"><button class="primary" type="submit">SUBMIT / UPDATE APPLICATION</button></div>
+  </form>
+  <p class="muted" style="font-size:10px;line-height:1.7;margin-top:13px">Submitting or updating details resets approval to pending review (unless the account is suspended). KIMZ may request supporting documents through its verified business contact channels.</p>
+ </div>
+</section>
+
+<section class="section" id="settings">
+ <div class="heading"><div><h2>Transporter Settings</h2><p>Operational and account preferences.</p></div></div>
+ <div class="card-grid">
+  <div class="feature-card"><h3>Account security</h3><p>Secure sign-in, MFA, access control and account recovery.</p></div>
+  <div class="feature-card"><h3>Availability</h3><p>Set operating hours, delivery availability and service areas.</p></div>
+  <div class="feature-card"><h3>Notifications</h3><p>Receive assignment, pickup, delivery and payout updates.</p></div>
+ </div>
+</section>
+
+</main>
+</div>
+
+<footer class="footer">
+ <span>© 2026 KIMZ Agrimarket — Logistics Network</span>
+ <span>Connecting farms, transporters and customers.</span>
+</footer>
+
+<script>
+function showSection(id){
+ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+ document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+ const section=document.getElementById(id);if(section)section.classList.add('active');
+ const button=document.querySelector('[data-section="'+id+'"]');if(button)button.classList.add('active');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>showSection(b.dataset.section)));
+['routes','payouts','vehicle','settings'].forEach(id=>{
+ const section=document.getElementById(id);if(section)section.style.display='none';
+ const nav=document.querySelector('[data-section="'+id+'"]');if(nav)nav.style.display='none';
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<script src="dashboard-live.js"></script>
+</body>
+</html>

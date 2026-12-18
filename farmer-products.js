@@ -1,0 +1,187 @@
+/* KIMZ Agrimarket: secure farmer catalogue and stock management. */
+(() => {
+  'use strict';
+  const sb = window.kimzSupabase;
+  const $ = (id) => document.getElementById(id);
+  const money = (v) => 'UGX ' + new Intl.NumberFormat('en-UG').format(Number(v || 0));
+  const statusLabel = (v) => String(v || 'draft').replace(/_/g, ' ').toUpperCase();
+  let farmerId = null;
+  let approved = false;
+  let products = [];
+  let categories = [];
+  const categoryType = (slug) => {
+    if (/livestock/.test(slug)) return 'livestock';
+    if (/fish/.test(slug)) return 'fish';
+    if (/dairy/.test(slug)) return 'dairy';
+    if (/poultry/.test(slug)) return 'poultry';
+    if (/input/.test(slug)) return 'inputs';
+    if (/processed/.test(slug)) return 'processed';
+    return 'produce';
+  };
+  function notice(message, good = false) {
+    let box = $('farmerProductNotice');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'farmerProductNotice';
+      box.style.cssText = 'margin:12px 0;padding:12px 15px;border-radius:10px;font-size:12px;line-height:1.6';
+      $('productFormPanel')?.prepend(box);
+    }
+    box.style.background = good ? '#edf8f0' : '#fff5e8';
+    box.style.color = good ? '#205b35' : '#79511b';
+    box.textContent = message;
+  }
+  function safeCell(tr, value) { const td = document.createElement('td'); td.textContent = value == null || value === '' ? '—' : String(value); tr.appendChild(td); return td; }
+  function imageFiles() { return Array.from($('newProductImages')?.files || []); }
+  function validImages(files) {
+    if (files.length > 5) return 'Choose no more than five images.';
+    const allowed = ['image/jpeg','image/png','image/webp'];
+    if (files.some(file => !allowed.includes(file.type))) return 'Only JPEG, PNG and WebP images are accepted.';
+    if (files.some(file => file.size > 5 * 1024 * 1024)) return 'Each image must be 5 MB or smaller.';
+    return '';
+  }
+  function previewImages() {
+    const wrap = $('productImagePreview'); if (!wrap) return; wrap.replaceChildren();
+    imageFiles().forEach(file => { const img = document.createElement('img'); img.alt = file.name; img.style.cssText = 'width:78px;height:68px;object-fit:cover;border-radius:8px;border:1px solid #ddd'; img.src = URL.createObjectURL(file); wrap.appendChild(img); });
+  }
+  async function uploadProductImages(productId, files, productName) {
+    const uploaded = [];
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+      const path = farmerId + '/' + productId + '/' + crypto.randomUUID() + '.' + ext;
+      const { error: uploadError } = await sb.storage.from('product-images').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+      if (uploadError) {
+        if (uploaded.length) await sb.storage.from('product-images').remove(uploaded.map(item => item.path));
+        if (uploaded.length) await sb.from('product_images').delete().in('id', uploaded.map(item => item.id));
+        throw new Error('Image upload failed: ' + uploadError.message);
+      }
+      const { data: row, error: rowError } = await sb.from('product_images').insert({ product_id: productId, storage_path: path, alt_text: productName + ' product photograph ' + (index + 1), sort_order: index }).select('id').single();
+      if (rowError) {
+        await sb.storage.from('product-images').remove([path]);
+        if (uploaded.length) { await sb.storage.from('product-images').remove(uploaded.map(item => item.path)); await sb.from('product_images').delete().in('id', uploaded.map(item => item.id)); }
+        throw new Error('Image record could not be saved: ' + rowError.message);
+      }
+      uploaded.push({ path, id: row.id });
+    }
+  }
+  function render() {
+    const body = $('productRows');
+    if (body) {
+      body.replaceChildren();
+      products.forEach((p) => {
+        const tr = document.createElement('tr');
+        safeCell(tr, p.name); safeCell(tr, categories.find(c => c.id === p.category_id)?.name || '—');
+        safeCell(tr, money(p.price) + ' / ' + p.unit); safeCell(tr, p.stock_quantity + ' ' + p.unit);
+        const st = safeCell(tr, statusLabel(p.status)); st.style.fontWeight = '700';
+        const action = document.createElement('td');
+        if (['draft', 'rejected'].includes(p.status)) {
+          const del = document.createElement('button'); del.type = 'button'; del.className = 'action'; del.textContent = 'Delete';
+          del.addEventListener('click', () => deleteProduct(p)); action.appendChild(del);
+        } else action.textContent = '—';
+        tr.appendChild(action); body.appendChild(tr);
+      });
+    }
+    if ($('productEmpty')) $('productEmpty').style.display = products.length ? 'none' : 'block';
+    if ($('productCount')) $('productCount').textContent = products.length;
+    if ($('stockCount')) $('stockCount').textContent = products.reduce((n,p) => n + Number(p.stock_quantity || 0), 0).toLocaleString('en-UG');
+    if ($('inventoryProducts')) $('inventoryProducts').textContent = products.length;
+    if ($('inventoryUnits')) $('inventoryUnits').textContent = products.reduce((n,p) => n + Number(p.stock_quantity || 0), 0).toLocaleString('en-UG');
+    if ($('lowStock')) $('lowStock').textContent = products.filter(p => Number(p.stock_quantity) > 0 && Number(p.stock_quantity) <= 10).length;
+    if ($('outStock')) $('outStock').textContent = products.filter(p => Number(p.stock_quantity) <= 0).length;
+    const inventory = $('inventoryRows');
+    if (inventory) {
+      inventory.replaceChildren();
+      products.forEach(p => {
+        const tr = document.createElement('tr'); safeCell(tr, p.name); safeCell(tr, p.stock_quantity); safeCell(tr, p.unit);
+        const level = Number(p.stock_quantity) <= 0 ? 'OUT OF STOCK' : Number(p.stock_quantity) <= 10 ? 'LOW STOCK' : 'AVAILABLE';
+        safeCell(tr, level);
+        const action = document.createElement('td');
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'action'; btn.textContent = 'Update stock';
+        btn.disabled = !approved; btn.addEventListener('click', () => updateStock(p)); action.appendChild(btn); tr.appendChild(action); inventory.appendChild(tr);
+      });
+    }
+  }
+  async function refresh() {
+    const { data, error } = await sb.from('products').select('id,farmer_id,category_id,name,slug,description,product_type,unit,price,stock_quantity,minimum_order_quantity,region,district,status,created_at').eq('farmer_id', farmerId).order('created_at', { ascending: false });
+    if (error) { notice('Could not refresh products: ' + error.message); return; }
+    products = data || []; render();
+  }
+  async function deleteProduct(p) {
+    if (!approved || !confirm('Delete this ' + p.name + ' listing? This cannot be undone.')) return;
+    const { error } = await sb.from('products').delete().eq('id', p.id).eq('farmer_id', farmerId);
+    if (error) { notice('Product could not be deleted: ' + error.message); return; }
+    notice('Product deleted.', true); await refresh();
+  }
+  async function updateStock(p) {
+    if (!approved) return;
+    const raw = prompt('Enter the new stock quantity for ' + p.name + ':', String(p.stock_quantity));
+    if (raw === null) return;
+    const quantity = Number(raw);
+    if (!Number.isFinite(quantity) || quantity < 0 || raw.trim() === '') { notice('Enter a valid quantity of zero or more.'); return; }
+    const patch = { stock_quantity: quantity, status: quantity === 0 ? 'out_of_stock' : (p.status === 'out_of_stock' ? 'pending_review' : p.status), updated_at: new Date().toISOString() };
+    const { error } = await sb.from('products').update(patch).eq('id', p.id).eq('farmer_id', farmerId);
+    if (error) { notice('Stock update failed: ' + error.message); return; }
+    notice('Stock updated successfully.', true); await refresh();
+  }
+  async function submitProduct(event) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    const form = event.currentTarget;
+    if (!approved) { notice('Your farmer account must be approved before you can publish products. Complete verification and wait for KIMZ review.'); return; }
+    const name = $('newProductName').value.trim();
+    const price = Number($('newProductPrice').value);
+    const stock = Number($('newProductStock').value);
+    const category = categories.find(c => c.id === $('newProductCategory').value);
+    if (!name || !category || !Number.isFinite(price) || price <= 0 || !Number.isFinite(stock) || stock < 0) { notice('Check the product name, category, price and stock quantity.'); return; }
+    const files = imageFiles();
+    const imageError = validImages(files);
+    if (imageError) { notice(imageError); return; }
+    const district = $('newProductLocation').value.trim() || null;
+    const slugBase = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 55) || 'product';
+    const slug = slugBase + '-' + crypto.randomUUID().slice(0, 8);
+    const button = form.querySelector('button[type="submit"]');
+    if (button) { button.disabled = true; button.textContent = 'Saving securely…'; }
+    const payload = {
+      farmer_id: farmerId, category_id: category.id, name, slug,
+      description: $('newProductDescription').value.trim() || null,
+      product_type: categoryType(category.slug), unit: $('newProductUnit').value,
+      price, currency: 'UGX', stock_quantity: stock, minimum_order_quantity: 1,
+      district, status: 'pending_review'
+    };
+    const { data: created, error } = await sb.from('products').insert(payload).select('id').single();
+    if (error) { if (button) { button.disabled = false; button.textContent = 'Save Listing'; } notice('Could not save product: ' + error.message); return; }
+    try {
+      if (files.length) { if (button) button.textContent = 'Uploading photographs…'; await uploadProductImages(created.id, files, name); }
+    } catch (uploadError) {
+      if (button) { button.disabled = false; button.textContent = 'Save Listing'; }
+      notice('Your product listing was saved as pending review, but its photographs were not fully uploaded. ' + uploadError.message + ' You can delete this draft and submit again.');
+      await refresh(); return;
+    }
+    if (button) { button.disabled = false; button.textContent = 'Save Listing'; }
+    form.reset(); $('productImagePreview')?.replaceChildren(); $('productFormPanel').style.display = 'none';
+    notice('Your product and photographs have been submitted to KIMZ for review. It will appear in the marketplace only after approval.', true);
+    await refresh();
+  }
+  window.initKimzFarmerProducts = async function(user, farmerProfile) {
+    if (!sb || !user) return;
+    farmerId = user.id; approved = farmerProfile?.verification_status === 'approved';
+    const [{ data: cats, error: catError }, { data: rows, error: productError }] = await Promise.all([
+      sb.from('categories').select('id,name,slug').eq('is_active', true).order('sort_order'),
+      sb.from('products').select('id,farmer_id,category_id,name,slug,description,product_type,unit,price,stock_quantity,minimum_order_quantity,region,district,status,created_at').eq('farmer_id', farmerId).order('created_at', { ascending: false })
+    ]);
+    if (catError) notice('Product categories could not be loaded: ' + catError.message);
+    if (productError) notice('Your product list could not be loaded: ' + productError.message);
+    categories = cats || []; products = rows || [];
+    const select = $('newProductCategory');
+    if (select && categories.length) {
+      select.replaceChildren();
+      categories.forEach(c => { const option = document.createElement('option'); option.value = c.id; option.textContent = c.name; select.appendChild(option); });
+    }
+    $('newProductImages')?.addEventListener('change', previewImages);
+    const form = $('productForm');
+    if (form && !form.dataset.kimzLive) { form.dataset.kimzLive = '1'; form.addEventListener('submit', submitProduct, true); }
+    const addButton = document.querySelector('#products .section-heading button');
+    if (addButton) addButton.disabled = !approved;
+    const noticeBox = document.querySelector('#products .notice');
+    if (noticeBox && !approved) noticeBox.textContent = 'Your farmer verification is ' + String(farmerProfile?.verification_status || 'pending').replace(/_/g, ' ') + '. Product publishing and stock changes unlock after KIMZ approves your farmer account.';
+    render();
+  };
+})();

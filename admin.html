@@ -1,0 +1,525 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102b23">
+<title>KIMZ Command Centre | KIMZ Agrimarket</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+ --green:#123b2e;--green2:#1c5942;--gold:#c8a45d;--ink:#17241e;
+ --muted:#78847d;--paper:#f5f7f4;--white:#fff;--line:#e7ece8;
+ --red:#b94a48;--orange:#b97927;--blue:#4777a8;--shadow:0 12px 35px rgba(24,49,38,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"DM Sans",sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a{text-decoration:none;color:inherit}
+.app{min-height:100vh}
+.sidebar{position:fixed;inset:0 auto 0 0;width:260px;background:#102b23;color:#fff;padding:25px 17px;display:flex;flex-direction:column;z-index:20;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:12px;padding:5px 10px 27px;border-bottom:1px solid #ffffff18}
+.brand-mark{width:42px;height:42px;background:var(--gold);border-radius:13px;display:grid;place-items:center;color:#173528;font-weight:900;font-size:19px}
+.brand-name{font-family:Manrope,sans-serif;font-weight:800;font-size:18px;letter-spacing:.3px}
+.brand-sub{font-size:10px;color:#b8c9be;letter-spacing:2px;margin-top:3px}
+.admin-tag{margin:20px 9px 10px;font-size:10px;letter-spacing:2px;color:#91a99b;font-weight:800}
+.nav{display:grid;gap:5px}
+.nav button{width:100%;border:0;background:transparent;color:#c4d1c9;text-align:left;padding:12px 13px;border-radius:10px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;transition:.2s}
+.nav button:hover,.nav button.active{background:#ffffff16;color:#fff}
+.nav button.active{box-shadow:inset 3px 0 var(--gold)}
+.nav-icon{width:20px;text-align:center;font-size:16px}
+.nav-count{margin-left:auto;background:#c8a45d;color:#18372b;border-radius:20px;padding:2px 7px;font-size:10px;font-weight:800}
+.sidebar-bottom{margin-top:auto;padding:20px 8px 0;border-top:1px solid #ffffff18}
+.admin-profile{display:flex;align-items:center;gap:10px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#d6bd83;color:#18372b;display:grid;place-items:center;font-weight:800}
+.profile-name{font-size:12px;font-weight:700}.profile-role{font-size:10px;color:#9db0a4;margin-top:3px}
+.main{margin-left:260px;min-height:100vh}
+.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;position:sticky;top:0;z-index:10}
+.breadcrumb{font-size:12px;color:var(--muted)}.breadcrumb strong{color:var(--ink)}
+.top-actions{display:flex;align-items:center;gap:12px}
+.icon-btn{width:38px;height:38px;border:1px solid var(--line);background:#fff;border-radius:11px;position:relative}
+.notification-dot{position:absolute;right:8px;top:7px;width:7px;height:7px;background:#d45b52;border-radius:50%;border:1px solid white}
+.preview-pill{background:#fff5df;color:#91691f;padding:8px 12px;border-radius:8px;font-size:10px;font-weight:800;letter-spacing:.7px}
+.content{padding:30px 34px 55px;max-width:1600px;margin:auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:26px}
+.eyebrow{font-size:10px;letter-spacing:2px;color:#a17b35;font-weight:800;text-transform:uppercase;margin-bottom:8px}
+h1{font-family:Manrope,sans-serif;font-size:28px;letter-spacing:-1px;margin:0;color:#172b21}
+.page-description{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+.head-actions{display:flex;gap:9px;flex-wrap:wrap}
+.btn{border:0;border-radius:9px;padding:11px 15px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:var(--green2)}
+.btn-light{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn-gold{background:var(--gold);color:#20382c}
+.panel{display:none}.panel.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:19px;box-shadow:0 4px 15px #18312605}
+.stat-top{display:flex;justify-content:space-between;align-items:center}
+.stat-label{font-size:11px;color:var(--muted);font-weight:600}
+.stat-icon{width:34px;height:34px;border-radius:10px;background:#edf4ef;display:grid;place-items:center;font-size:16px}
+.stat-value{font-family:Manrope,sans-serif;font-size:25px;font-weight:800;margin:13px 0 5px;letter-spacing:-.8px}
+.stat-foot{font-size:10px;color:var(--muted)}
+.positive{color:#25845b;font-weight:700}.warning-text{color:#b97927;font-weight:700}
+.grid-main{display:grid;grid-template-columns:1.55fr 1fr;gap:17px;margin-bottom:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 4px 15px #18312605;min-width:0}
+.card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+.card-title{font-family:Manrope,sans-serif;font-size:14px;font-weight:800}
+.card-subtitle{font-size:11px;color:var(--muted);margin-top:4px}
+.text-link{font-size:11px;color:var(--green2);font-weight:800;border:0;background:none}
+.chart{height:205px;display:flex;align-items:flex-end;gap:13px;padding:12px 3px 0;border-bottom:1px solid var(--line)}
+.chart-column{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px}
+.bar-wrap{height:165px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.bar{width:min(30px,70%);border-radius:6px 6px 2px 2px;background:#dce8df;min-height:5px}
+.bar.highlight{background:var(--green2)}
+.chart-label{font-size:10px;color:var(--muted)}
+.chart-legend{display:flex;gap:17px;margin-top:14px;font-size:10px;color:var(--muted)}
+.legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--green2)}
+.legend-dot.gold{background:var(--gold)}
+.activity-list{display:grid;gap:0}
+.activity{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid #f0f2ef}
+.activity:last-child{border:0}
+.activity-icon{width:31px;height:31px;border-radius:10px;background:#edf4ef;display:grid;place-items:center;flex-shrink:0}
+.activity-text{font-size:11px;line-height:1.5}.activity-time{font-size:10px;color:var(--muted);margin-top:3px}
+.table-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;overflow:hidden}
+.table-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:14px 0}
+.search{min-width:190px;flex:1;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:11px;outline:none;background:#fbfcfb}
+.search:focus,.filter:focus{border-color:#87a594}
+.filter{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px;font-size:11px;color:var(--ink)}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{text-align:left;color:#87928b;font-size:9px;text-transform:uppercase;letter-spacing:1px;padding:12px 11px;border-bottom:1px solid var(--line)}
+td{font-size:11px;padding:14px 11px;border-bottom:1px solid #f0f2ef;color:#34443b}
+tbody tr:last-child td{border-bottom:0}
+.person{display:flex;align-items:center;gap:9px}
+.person-avatar{width:30px;height:30px;border-radius:9px;background:#e8eee8;display:grid;place-items:center;font-size:10px;font-weight:800;color:#315b45}
+.person-name{font-weight:700;color:#24372c}.person-detail{font-size:9px;color:#8a958e;margin-top:3px}
+.status{display:inline-block;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:800}
+.status.pending{background:#fff4df;color:#9a6d1d}.status.approved,.status.delivered,.status.paid{background:#e7f5ec;color:#27734b}
+.status.rejected,.status.failed,.status.flagged{background:#fcebea;color:#a33e3b}
+.status.processing,.status.transit{background:#eaf1fa;color:#426d9d}
+.status.review{background:#f1ecfa;color:#7255a1}
+.actions{display:flex;gap:6px}
+.action-btn{border:1px solid var(--line);background:#fff;padding:6px 9px;border-radius:7px;font-size:9px;font-weight:700}
+.action-btn.approve{color:#27734b}.action-btn.reject{color:#a33e3b}
+.action-btn:hover{background:#f4f7f4}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.metric-row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #eff2ef;font-size:11px}
+.metric-row:last-child{border:0}.metric-row span:first-child{color:var(--muted)}
+.metric-row strong{font-size:12px}
+.progress{height:7px;background:#edf1ed;border-radius:20px;overflow:hidden;margin-top:9px}
+.progress span{height:100%;display:block;background:var(--green2);border-radius:20px}
+.notice{padding:13px 15px;border-radius:10px;background:#fff7e8;color:#806024;font-size:11px;line-height:1.6;margin-bottom:17px;border:1px solid #f2e6c9}
+.notice strong{display:block;margin-bottom:3px}
+.empty{padding:30px;text-align:center;color:var(--muted);font-size:12px}
+.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.quick-card{border:1px solid var(--line);border-radius:11px;padding:15px}
+.quick-card .q-icon{font-size:19px;margin-bottom:12px}
+.quick-card strong{display:block;font-size:12px}
+.quick-card span{font-size:10px;color:var(--muted);display:block;margin-top:5px}
+.audit-row{display:grid;grid-template-columns:110px 1fr 120px;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:11px}
+.audit-row:last-child{border:0}
+.audit-time,.audit-user{color:var(--muted);font-size:10px}
+.footer-note{text-align:center;color:#99a39c;font-size:10px;padding:20px}
+.mobile-menu{display:none}
+.toast{position:fixed;right:25px;bottom:25px;background:#173b2e;color:white;padding:13px 17px;border-radius:10px;font-size:12px;box-shadow:var(--shadow);z-index:99;display:none;max-width:330px}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.grid-main{grid-template-columns:1fr}.content{padding:25px 22px}}
+@media(max-width:760px){
+ .sidebar{transform:translateX(-100%);transition:.25s}.sidebar.open{transform:translateX(0)}
+ .main{margin-left:0}.mobile-menu{display:inline-grid;place-items:center}
+ .topbar{padding:0 15px;height:65px}.content{padding:22px 14px 40px}
+ .page-head{flex-direction:column}.stats{gap:9px}.stat-card{padding:14px}.stat-value{font-size:21px}
+ .two-col{grid-template-columns:1fr}.quick-grid{grid-template-columns:1fr 1fr}
+ .preview-pill{display:none}.audit-row{grid-template-columns:75px 1fr}
+ .audit-user{display:none}
+}
+@media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.stat-value{font-size:18px}.stat-label{font-size:10px}.quick-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+ <div class="brand">
+  <div class="brand-mark">K</div>
+  <div><div class="brand-name">KIMZ AGRIMARKET</div><div class="brand-sub">COMMAND CENTRE</div></div>
+ </div>
+ <div class="admin-tag">CONTROL PANEL</div>
+ <nav class="nav">
+  <button class="active" data-panel="overview"><span class="nav-icon">▦</span>Overview</button>
+  <button data-panel="farmers"><span class="nav-icon">♧</span>Farmer verification <span class="nav-count">3</span></button>
+  <button data-panel="products"><span class="nav-icon">▤</span>Product moderation</button>
+  <button data-panel="orders"><span class="nav-icon">▣</span>Orders</button>
+  <button data-panel="logistics"><span class="nav-icon">➤</span>Logistics</button>
+  <button data-panel="finance"><span class="nav-icon">◈</span>Financial overview</button>
+  <button data-panel="wallets"><span class="nav-icon">▱</span>Wallet oversight</button>
+  <button data-panel="customers"><span class="nav-icon">♙</span>Customers</button>
+  <button data-panel="transporters"><span class="nav-icon">▰</span>Transporters</button>
+  <button data-panel="risk"><span class="nav-icon">⚑</span>Risk & disputes</button>
+  <button data-panel="audit"><span class="nav-icon">≡</span>Audit & security</button>
+ </nav>
+ <div class="sidebar-bottom">
+  <div class="admin-profile">
+   <div class="avatar">KA</div>
+   <div><div class="profile-name">KIMZ Administrator</div><div class="profile-role">Super administrator · Demo</div></div>
+  </div>
+ </div>
+</aside>
+
+<main class="main">
+ <header class="topbar">
+  <div style="display:flex;align-items:center;gap:13px">
+   <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Open menu">☰</button>
+   <div class="breadcrumb">KIMZ / <strong id="breadcrumb">Overview</strong></div>
+  </div>
+  <div class="top-actions">
+   <span class="preview-pill">DEVELOPMENT PREVIEW</span>
+   <button class="icon-btn" onclick="showToast('There are no live notifications in this preview.')" aria-label="Notifications">♧<span class="notification-dot"></span></button>
+  </div>
+ </header>
+
+ <div class="content">
+  <section class="panel active" id="overview">
+   <div class="page-head">
+    <div><div class="eyebrow">Marketplace intelligence</div><h1>Command Centre</h1><p class="page-description">Your operational overview of the KIMZ Agrimarket ecosystem.</p></div>
+    <div class="head-actions"><button class="btn btn-light" onclick="showToast('This preview has no live data to export.')">↧ Export report</button><button class="btn btn-primary" onclick="showToast('Connect the production backend to create live records.')">＋ Quick action</button></div>
+   </div>
+   <div class="notice"><strong>Preview environment — illustrative information</strong>All figures, records, approvals and activities on this dashboard are sample data. No real users, payments, wallets or orders are connected.</div>
+   <div class="stats">
+    <div class="stat-card"><div class="stat-top"><span class="stat-label">Gross merchandise value</span><span class="stat-icon">◈</span></div><div class="stat-value">UGX 48.6M</div><div class="stat-foot"><span class="positive">Illustrative</span> · Sample reporting period</div></div>
+    <div class="stat-card"><div class="stat-top"><span class="stat-label">KIMZ commission</span><span class="stat-icon">◆</span></div><div class="stat-value">UGX 9.72M</div><div class="stat-foot">20% of sample product value</div></div>
+    <div class="stat-card"><div class="stat-top"><span class="stat-label">Pending approvals</span><span class="stat-icon">♧</span></div><div class="stat-value">12</div><div class="stat-foot"><span class="warning-text">3 farmers</span> · 9 products</div></div>
+    <div class="stat-card"><div class="stat-top"><span class="stat-label">Orders in progress</span><span class="stat-icon">▣</span></div><div class="stat-value">86</div><div class="stat-foot">Illustrative operational count</div></div>
+   </div>
+   <div class="grid-main">
+    <div class="card">
+     <div class="card-heading"><div><div class="card-title">Marketplace performance</div><div class="card-subtitle">Illustrative monthly gross merchandise value</div></div><span class="status approved">DEMO DATA</span></div>
+     <div class="chart">
+      <div class="chart-column"><div class="bar-wrap"><div class="bar" style="height:35%"></div></div><span class="chart-label">Jan</span></div>
+      <div class="chart-column"><div class="bar-wrap"><div class="bar" style="height:48%"></div></div><span class="chart-label">Feb</span></div>
+      <div class="chart-column"><div class="bar-wrap"><div class="bar" style="height:42%"></div></div><span class="chart-label">Mar</span></div>
+      <div class="chart-column"><div class="bar-wrap"><div class="bar" style="height:65%"></div></div><span class="chart-label">Apr</span></div>
+      <div class="chart-column"><div class="bar-wrap"><div class="bar" style="height:57%"></div></div><span class="chart-label">May</span></div>
+      <div class="chart-column"><div class="bar-wrap"><div class="bar" style="height:80%"></div></div><span class="chart-label">Jun</span></div>
+      <div class="chart-column"><div class="bar-wrap"><div class="bar highlight" style="height:96%"></div></div><span class="chart-label">Jul</span></div>
+     </div>
+     <div class="chart-legend"><span><i class="legend-dot"></i>GMV trend</span><span><i class="legend-dot gold"></i>Illustrative figures</span></div>
+    </div>
+    <div class="card">
+     <div class="card-heading"><div><div class="card-title">Operational activity</div><div class="card-subtitle">Example events in the platform</div></div><span class="text-link">DEMO</span></div>
+     <div class="activity-list">
+      <div class="activity"><div class="activity-icon">♧</div><div><div class="activity-text"><strong>3 farmer applications</strong> are awaiting review.</div><div class="activity-time">Illustrative queue</div></div></div>
+      <div class="activity"><div class="activity-icon">▤</div><div><div class="activity-text"><strong>9 products</strong> require moderation.</div><div class="activity-time">Illustrative queue</div></div></div>
+      <div class="activity"><div class="activity-icon">➤</div><div><div class="activity-text"><strong>Delivery operations</strong> have sample active jobs.</div><div class="activity-time">Illustrative activity</div></div></div>
+      <div class="activity"><div class="activity-icon">⚑</div><div><div class="activity-text"><strong>2 disputes</strong> require attention.</div><div class="activity-time">Illustrative queue</div></div></div>
+     </div>
+    </div>
+   </div>
+   <div class="card">
+    <div class="card-heading"><div><div class="card-title">Management shortcuts</div><div class="card-subtitle">Jump to a major operational area</div></div></div>
+    <div class="quick-grid">
+     <button class="quick-card" onclick="navigate('farmers')" style="text-align:left;background:white"><div class="q-icon">♧</div><strong>Review farmers</strong><span>Identity and farm applications</span></button>
+     <button class="quick-card" onclick="navigate('products')" style="text-align:left;background:white"><div class="q-icon">▤</div><strong>Moderate products</strong><span>Quality and listing approvals</span></button>
+     <button class="quick-card" onclick="navigate('orders')" style="text-align:left;background:white"><div class="q-icon">▣</div><strong>Manage orders</strong><span>Marketplace order operations</span></button>
+     <button class="quick-card" onclick="navigate('finance')" style="text-align:left;background:white"><div class="q-icon">◈</div><strong>Review finances</strong><span>Commission and settlements</span></button>
+     <button class="quick-card" onclick="navigate('logistics')" style="text-align:left;background:white"><div class="q-icon">➤</div><strong>Monitor deliveries</strong><span>Transport and fulfilment</span></button>
+     <button class="quick-card" onclick="navigate('risk')" style="text-align:left;background:white"><div class="q-icon">⚑</div><strong>Review disputes</strong><span>Customer and seller protection</span></button>
+    </div>
+   </div>
+  </section>
+
+  <section class="panel" id="farmers">
+   <div class="page-head"><div><div class="eyebrow">Seller governance</div><h1>Farmer verification</h1><p class="page-description">Review farmer identities, farm information and eligibility before marketplace access.</p></div><button class="btn btn-light" onclick="showToast('No live farmer records are connected.')">Export applications</button></div>
+   <div class="stats">
+    <div class="stat-card"><div class="stat-label">Total applicants</div><div class="stat-value">128</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">Pending review</div><div class="stat-value">3</div><div class="stat-foot warning-text">Requires review</div></div>
+    <div class="stat-card"><div class="stat-label">Approved farmers</div><div class="stat-value">109</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">Rejected / returned</div><div class="stat-value">16</div><div class="stat-foot">Illustrative records</div></div>
+   </div>
+   <div class="table-card">
+    <div class="card-heading"><div><div class="card-title">Farmer applications</div><div class="card-subtitle">Example applications for workflow demonstration</div></div></div>
+    <div class="table-tools"><input class="search" placeholder="Search farmer or farm..." oninput="filterTable(this,'farmerTable')"><select class="filter" onchange="filterStatus(this,'farmerTable')"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select></div>
+    <div class="table-scroll"><table id="farmerTable"><thead><tr><th>Applicant</th><th>Farm</th><th>Location</th><th>Submitted</th><th>Status</th><th>Review action</th></tr></thead><tbody>
+     <tr><td><div class="person"><div class="person-avatar">JM</div><div><div class="person-name">John Mugisha</div><div class="person-detail">FAR-00128</div></div></div></td><td>Green Valley Farm</td><td>Masaka</td><td>18 Dec 2026</td><td><span class="status pending">Pending</span></td><td><div class="actions"><button class="action-btn approve" onclick="setStatus(this,'Approved')">Approve</button><button class="action-btn reject" onclick="setStatus(this,'Rejected')">Reject</button></div></td></tr>
+     <tr><td><div class="person"><div class="person-avatar">AK</div><div><div class="person-name">Agnes Kato</div><div class="person-detail">FAR-00127</div></div></div></td><td>Sunrise Produce</td><td>Mukono</td><td>17 Dec 2026</td><td><span class="status pending">Pending</span></td><td><div class="actions"><button class="action-btn approve" onclick="setStatus(this,'Approved')">Approve</button><button class="action-btn reject" onclick="setStatus(this,'Rejected')">Reject</button></div></td></tr>
+     <tr><td><div class="person"><div class="person-avatar">PO</div><div><div class="person-name">Peter Okello</div><div class="person-detail">FAR-00126</div></div></div></td><td>Eastern Harvest</td><td>Mbale</td><td>16 Dec 2026</td><td><span class="status pending">Pending</span></td><td><div class="actions"><button class="action-btn approve" onclick="setStatus(this,'Approved')">Approve</button><button class="action-btn reject" onclick="setStatus(this,'Rejected')">Reject</button></div></td></tr>
+    </tbody></table></div>
+   </div>
+   <div class="notice"><strong>Production verification requirements</strong>Build a secure review process for identity documents, farm ownership or operating evidence, contact verification, duplicate detection and admin decisions. Never approve a real farmer based solely on this demonstration table.</div>
+  </section>
+
+  <section class="panel" id="products">
+   <div class="page-head"><div><div class="eyebrow">Marketplace quality control</div><h1>Product moderation</h1><p class="page-description">Review listings, descriptions, pricing, quality information and seller eligibility.</p></div><button class="btn btn-light" onclick="showToast('Product export requires a connected database.')">Export listings</button></div>
+   <div class="stats">
+    <div class="stat-card"><div class="stat-label">Total listings</div><div class="stat-value">2,480</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">Pending review</div><div class="stat-value">9</div><div class="stat-foot warning-text">Awaiting moderation</div></div>
+    <div class="stat-card"><div class="stat-label">Published</div><div class="stat-value">2,391</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">Flagged</div><div class="stat-value">80</div><div class="stat-foot">Illustrative records</div></div>
+   </div>
+   <div class="table-card">
+    <div class="card-heading"><div><div class="card-title">Listings awaiting moderation</div><div class="card-subtitle">Sample products and review actions</div></div></div>
+    <div class="table-tools"><input class="search" placeholder="Search product or farmer..." oninput="filterTable(this,'productTable')"><select class="filter" onchange="filterStatus(this,'productTable')"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select></div>
+    <div class="table-scroll"><table id="productTable"><thead><tr><th>Product</th><th>Seller</th><th>Category</th><th>Price</th><th>Status</th><th>Decision</th></tr></thead><tbody>
+     <tr><td><strong>Grade A Maize</strong><div class="person-detail">PRD-02041 · 500 kg</div></td><td>Green Valley Farm</td><td>Cereals</td><td>UGX 2,000/kg</td><td><span class="status pending">Pending</span></td><td><div class="actions"><button class="action-btn approve" onclick="setStatus(this,'Approved')">Approve</button><button class="action-btn reject" onclick="setStatus(this,'Rejected')">Reject</button></div></td></tr>
+     <tr><td><strong>Fresh Hass Avocado</strong><div class="person-detail">PRD-02042 · 300 kg</div></td><td>Sunrise Produce</td><td>Fruits</td><td>UGX 3,500/kg</td><td><span class="status pending">Pending</span></td><td><div class="actions"><button class="action-btn approve" onclick="setStatus(this,'Approved')">Approve</button><button class="action-btn reject" onclick="setStatus(this,'Rejected')">Reject</button></div></td></tr>
+     <tr><td><strong>Premium Robusta Coffee</strong><div class="person-detail">PRD-02043 · 100 kg</div></td><td>Eastern Harvest</td><td>Cash crops</td><td>UGX 8,000/kg</td><td><span class="status pending">Pending</span></td><td><div class="actions"><button class="action-btn approve" onclick="setStatus(this,'Approved')">Approve</button><button class="action-btn reject" onclick="setStatus(this,'Rejected')">Reject</button></div></td></tr>
+    </tbody></table></div>
+   </div>
+   <div class="notice"><strong>Moderation standards</strong>Confirm seller approval, accurate product descriptions, units, origin, stock, pricing, quality claims and prohibited or unsafe listings before publication.</div>
+  </section>
+
+  <section class="panel" id="orders">
+   <div class="page-head"><div><div class="eyebrow">Commerce operations</div><h1>Order management</h1><p class="page-description">Monitor the lifecycle of marketplace orders from checkout to delivery and settlement.</p></div><button class="btn btn-light" onclick="showToast('Order export requires live order records.')">Export orders</button></div>
+   <div class="stats">
+    <div class="stat-card"><div class="stat-label">All orders</div><div class="stat-value">1,842</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">Processing</div><div class="stat-value">34</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">In transit</div><div class="stat-value">52</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value">1,756</div><div class="stat-foot">Illustrative records</div></div>
+   </div>
+   <div class="table-card">
+    <div class="card-heading"><div><div class="card-title">Recent orders</div><div class="card-subtitle">Demonstration records only</div></div></div>
+    <div class="table-tools"><input class="search" placeholder="Search order or customer..." oninput="filterTable(this,'orderTable')"><select class="filter" onchange="filterStatus(this,'orderTable')"><option value="">All statuses</option><option>Processing</option><option>In transit</option><option>Delivered</option></select></div>
+    <div class="table-scroll"><table id="orderTable"><thead><tr><th>Order reference</th><th>Customer</th><th>Product value</th><th>Delivery</th><th>Payment</th><th>Fulfilment</th></tr></thead><tbody>
+     <tr><td><strong>KZ-2026-01842</strong></td><td>Sarah N.</td><td>UGX 250,000</td><td>UGX 15,000</td><td><span class="status paid">Paid</span></td><td><span class="status transit">In transit</span></td></tr>
+     <tr><td><strong>KZ-2026-01841</strong></td><td>David K.</td><td>UGX 180,000</td><td>UGX 12,000</td><td><span class="status paid">Paid</span></td><td><span class="status processing">Processing</span></td></tr>
+     <tr><td><strong>KZ-2026-01840</strong></td><td>Mary A.</td><td>UGX 95,000</td><td>UGX 8,000</td><td><span class="status paid">Paid</span></td><td><span class="status delivered">Delivered</span></td></tr>
+    </tbody></table></div>
+   </div>
+   <div class="notice"><strong>Order financial rule</strong>KIMZ commission is 20% of the product subtotal, excluding delivery. Each seller's allocation must be calculated separately for multi-farmer orders. Settlement must only occur after verified payment and fulfilment rules are satisfied.</div>
+  </section>
+
+  <section class="panel" id="logistics">
+   <div class="page-head"><div><div class="eyebrow">Supply chain operations</div><h1>Logistics control</h1><p class="page-description">Coordinate KIMZ-owned delivery operations and independent transport partners.</p></div><button class="btn btn-light" onclick="showToast('Live dispatch requires a connected logistics backend.')">Dispatch centre</button></div>
+   <div class="stats">
+    <div class="stat-card"><div class="stat-label">Active deliveries</div><div class="stat-value">52</div><div class="stat-foot">Illustrative jobs</div></div>
+    <div class="stat-card"><div class="stat-label">Awaiting assignment</div><div class="stat-value">11</div><div class="stat-foot warning-text">Sample queue</div></div>
+    <div class="stat-card"><div class="stat-label">KIMZ fleet jobs</div><div class="stat-value">31</div><div class="stat-foot">Illustrative allocation</div></div>
+    <div class="stat-card"><div class="stat-label">Partner jobs</div><div class="stat-value">21</div><div class="stat-foot">Illustrative allocation</div></div>
+   </div>
+   <div class="table-card">
+    <div class="card-heading"><div><div class="card-title">Delivery operations</div><div class="card-subtitle">Example delivery assignments</div></div></div>
+    <div class="table-tools"><input class="search" placeholder="Search delivery or destination..." oninput="filterTable(this,'deliveryTable')"></div>
+    <div class="table-scroll"><table id="deliveryTable"><thead><tr><th>Delivery ID</th><th>Order</th><th>Transport model</th><th>Driver</th><th>Destination</th><th>Status</th></tr></thead><tbody>
+     <tr><td>DLV-00821</td><td>KZ-01842</td><td>KIMZ fleet</td><td>Robert M.</td><td>Kampala</td><td><span class="status transit">In transit</span></td></tr>
+     <tr><td>DLV-00820</td><td>KZ-01841</td><td>Independent</td><td>James O.</td><td>Wakiso</td><td><span class="status processing">Assigned</span></td></tr>
+     <tr><td>DLV-00819</td><td>KZ-01840</td><td>KIMZ fleet</td><td>Sarah K.</td><td>Entebbe</td><td><span class="status delivered">Delivered</span></td></tr>
+    </tbody></table></div>
+   </div>
+   <div class="two-col">
+    <div class="card"><div class="card-title">Fleet allocation</div><div class="metric-row"><span>KIMZ-owned fleet</span><strong>60%</strong></div><div class="progress"><span style="width:60%"></span></div><div class="metric-row"><span>Independent transporters</span><strong>40%</strong></div><div class="progress"><span style="width:40%;background:#c8a45d"></span></div></div>
+    <div class="card"><div class="card-title">Delivery controls</div><div class="metric-row"><span>Driver identity verification</span><strong>Required</strong></div><div class="metric-row"><span>Proof of delivery</span><strong>Required</strong></div><div class="metric-row"><span>Customer confirmation</span><strong>Recommended</strong></div><div class="metric-row"><span>Delivery dispute tracking</span><strong>Required</strong></div></div>
+   </div>
+  </section>
+
+  <section class="panel" id="finance">
+   <div class="page-head"><div><div class="eyebrow">Financial intelligence</div><h1>Financial overview</h1><p class="page-description">Understand marketplace value, KIMZ revenue, farmer allocations and payment reconciliation.</p></div><button class="btn btn-light" onclick="showToast('Financial reports require verified transaction records.')">Export financials</button></div>
+   <div class="notice"><strong>Illustrative financial model</strong>These figures are examples, not actual revenue, balances or bank deposits. Production financial reporting must be generated from reconciled payment and ledger records.</div>
+   <div class="stats">
+    <div class="stat-card"><div class="stat-label">Gross product value</div><div class="stat-value">UGX 48.6M</div><div class="stat-foot">Sample GMV</div></div>
+    <div class="stat-card"><div class="stat-label">KIMZ commission · 20%</div><div class="stat-value">UGX 9.72M</div><div class="stat-foot">Before operating expenses</div></div>
+    <div class="stat-card"><div class="stat-label">Farmer allocation · 80%</div><div class="stat-value">UGX 38.88M</div><div class="stat-foot">Before applicable adjustments</div></div>
+    <div class="stat-card"><div class="stat-label">Delivery charges</div><div class="stat-value">Separate</div><div class="stat-foot">Not included in commission base</div></div>
+   </div>
+   <div class="two-col">
+    <div class="card">
+     <div class="card-title">Commission calculation example</div><div class="card-subtitle">A sample order with UGX 100,000 product value</div>
+     <div class="metric-row"><span>Product subtotal</span><strong>UGX 100,000</strong></div>
+     <div class="metric-row"><span>KIMZ commission (20%)</span><strong>UGX 20,000</strong></div>
+     <div class="metric-row"><span>Farmer allocation (80%)</span><strong>UGX 80,000</strong></div>
+     <div class="metric-row"><span>Delivery charge</span><strong>Calculated separately</strong></div>
+     <div class="metric-row"><span>Commission on delivery</span><strong>UGX 0</strong></div>
+    </div>
+    <div class="card">
+     <div class="card-title">Payment channel coverage</div><div class="card-subtitle">Planned payment methods — not connected yet</div>
+     <div class="metric-row"><span>MTN Mobile Money</span><strong>Planned</strong></div>
+     <div class="metric-row"><span>Airtel Money</span><strong>Planned</strong></div>
+     <div class="metric-row"><span>Visa card</span><strong>Planned</strong></div>
+     <div class="metric-row"><span>Bank transfer</span><strong>Planned</strong></div>
+    </div>
+   </div>
+   <div class="table-card" style="margin-top:17px">
+    <div class="card-heading"><div><div class="card-title">Financial control checklist</div><div class="card-subtitle">Controls required before real money is processed</div></div></div>
+    <div class="metric-row"><span>Payment gateway reconciliation</span><strong>Not connected</strong></div>
+    <div class="metric-row"><span>Double-entry financial ledger</span><strong>To implement</strong></div>
+    <div class="metric-row"><span>Commission calculation on server</span><strong>To implement</strong></div>
+    <div class="metric-row"><span>Refund and reversal workflow</span><strong>To implement</strong></div>
+    <div class="metric-row"><span>Settlement approval and audit</span><strong>To implement</strong></div>
+   </div>
+  </section>
+
+  <section class="panel" id="wallets">
+   <div class="page-head"><div><div class="eyebrow">Stored value oversight</div><h1>Wallet monitoring</h1><p class="page-description">Monitor customer and farmer wallet activity, balances, holds and settlement controls.</p></div></div>
+   <div class="notice"><strong>No real wallet balances exist in this preview.</strong>Customer and farmer wallets require a secure backend ledger. A displayed balance must never be treated as proof of money received.</div>
+   <div class="stats">
+    <div class="stat-card"><div class="stat-label">Customer wallets</div><div class="stat-value">—</div><div class="stat-foot">Awaiting backend</div></div>
+    <div class="stat-card"><div class="stat-label">Farmer wallets</div><div class="stat-value">—</div><div class="stat-foot">Awaiting backend</div></div>
+    <div class="stat-card"><div class="stat-label">Withdrawal requests</div><div class="stat-value">—</div><div class="stat-foot">No live records</div></div>
+    <div class="stat-card"><div class="stat-label">Reconciliation status</div><div class="stat-value">Not live</div><div class="stat-foot">Backend not connected</div></div>
+   </div>
+   <div class="card">
+    <div class="card-title">Wallet governance</div>
+    <div class="metric-row"><span>Customer deposits</span><strong>Verified payment webhook required</strong></div>
+    <div class="metric-row"><span>Farmer earnings</span><strong>Order and settlement eligibility required</strong></div>
+    <div class="metric-row"><span>Withdrawals</span><strong>Identity, fraud and balance checks</strong></div>
+    <div class="metric-row"><span>Wallet adjustments</span><strong>Dual authorisation and audit trail</strong></div>
+    <div class="metric-row"><span>Ledger integrity</span><strong>Immutable transaction history</strong></div>
+    <div class="metric-row"><span>Negative balance protection</span><strong>Server-side enforcement</strong></div>
+   </div>
+  </section>
+
+  <section class="panel" id="customers">
+   <div class="page-head"><div><div class="eyebrow">Customer relationship management</div><h1>Customer management</h1><p class="page-description">Review customer accounts, activity and support concerns.</p></div></div>
+   <div class="stats">
+    <div class="stat-card"><div class="stat-label">Registered customers</div><div class="stat-value">3,420</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">Active customers</div><div class="stat-value">2,180</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">Support requests</div><div class="stat-value">18</div><div class="stat-foot">Illustrative queue</div></div>
+    <div class="stat-card"><div class="stat-label">Restricted accounts</div><div class="stat-value">4</div><div class="stat-foot">Illustrative records</div></div>
+   </div>
+   <div class="table-card">
+    <div class="card-heading"><div><div class="card-title">Customer directory</div><div class="card-subtitle">Sample customer records</div></div></div>
+    <div class="table-tools"><input class="search" placeholder="Search customer..." oninput="filterTable(this,'customerTable')"></div>
+    <div class="table-scroll"><table id="customerTable"><thead><tr><th>Customer</th><th>Reference</th><th>Location</th><th>Orders</th><th>Account status</th><th>Action</th></tr></thead><tbody>
+     <tr><td><div class="person"><div class="person-avatar">SN</div><div><div class="person-name">Sarah N.</div><div class="person-detail">sarah@example.test</div></div></div></td><td>CUS-00821</td><td>Kampala</td><td>14</td><td><span class="status approved">Active</span></td><td><button class="action-btn" onclick="showToast('Customer profile details require a live database.')">View profile</button></td></tr>
+     <tr><td><div class="person"><div class="person-avatar">DK</div><div><div class="person-name">David K.</div><div class="person-detail">david@example.test</div></div></div></td><td>CUS-00820</td><td>Wakiso</td><td>8</td><td><span class="status approved">Active</span></td><td><button class="action-btn" onclick="showToast('Customer profile details require a live database.')">View profile</button></td></tr>
+     <tr><td><div class="person"><div class="person-avatar">MA</div><div><div class="person-name">Mary A.</div><div class="person-detail">mary@example.test</div></div></div></td><td>CUS-00819</td><td>Entebbe</td><td>3</td><td><span class="status review">Under review</span></td><td><button class="action-btn" onclick="showToast('Customer profile details require a live database.')">View profile</button></td></tr>
+    </tbody></table></div>
+   </div>
+  </section>
+
+  <section class="panel" id="transporters">
+   <div class="page-head"><div><div class="eyebrow">Transport partner governance</div><h1>Transporter management</h1><p class="page-description">Verify drivers, vehicles and independent logistics partners.</p></div></div>
+   <div class="stats">
+    <div class="stat-card"><div class="stat-label">Registered transporters</div><div class="stat-value">74</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">Awaiting verification</div><div class="stat-value">5</div><div class="stat-foot warning-text">Sample queue</div></div>
+    <div class="stat-card"><div class="stat-label">Approved partners</div><div class="stat-value">63</div><div class="stat-foot">Illustrative records</div></div>
+    <div class="stat-card"><div class="stat-label">Suspended</div><div class="stat-value">6</div><div class="stat-foot">Illustrative records</div></div>
+   </div>
+   <div class="table-card">
+    <div class="card-heading"><div><div class="card-title">Transport partner directory</div><div class="card-subtitle">Example transporter records</div></div></div>
+    <div class="table-tools"><input class="search" placeholder="Search transporter..." oninput="filterTable(this,'transporterTable')"></div>
+    <div class="table-scroll"><table id="transporterTable"><thead><tr><th>Transporter</th><th>Partner ID</th><th>Vehicle</th><th>Operating area</th><th>Verification</th><th>Action</th></tr></thead><tbody>
+     <tr><td>Robert M.</td><td>TRN-00121</td><td>Pickup</td><td>Kampala</td><td><span class="status approved">Approved</span></td><td><button class="action-btn" onclick="showToast('Partner records require a live database.')">Review</button></td></tr>
+     <tr><td>James O.</td><td>TRN-00122</td><td>Truck</td><td>Wakiso</td><td><span class="status pending">Pending</span></td><td><button class="action-btn" onclick="showToast('Partner records require a live database.')">Review</button></td></tr>
+     <tr><td>Sarah K.</td><td>TRN-00123</td><td>Van</td><td>Entebbe</td><td><span class="status approved">Approved</span></td><td><button class="action-btn" onclick="showToast('Partner records require a live database.')">Review</button></td></tr>
+    </tbody></table></div>
+   </div>
+  </section>
+
+  <section class="panel" id="risk">
+   <div class="page-head"><div><div class="eyebrow">Trust and safety</div><h1>Risk & disputes</h1><p class="page-description">Identify suspicious activity, protect marketplace participants and resolve disputes.</p></div></div>
+   <div class="stats">
+    <div class="stat-card"><div class="stat-label">Open disputes</div><div class="stat-value">2</div><div class="stat-foot warning-text">Illustrative cases</div></div>
+    <div class="stat-card"><div class="stat-label">Flagged transactions</div><div class="stat-value">7</div><div class="stat-foot">Illustrative cases</div></div>
+    <div class="stat-card"><div class="stat-label">Accounts under review</div><div class="stat-value">4</div><div class="stat-foot">Illustrative cases</div></div>
+    <div class="stat-card"><div class="stat-label">Unresolved alerts</div><div class="stat-value">9</div><div class="stat-foot">Illustrative cases</div></div>
+   </div>
+   <div class="table-card">
+    <div class="card-heading"><div><div class="card-title">Example risk and dispute queue</div><div class="card-subtitle">No actual customer reports are connected</div></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Case</th><th>Type</th><th>Reference</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead><tbody>
+     <tr><td>DSP-00021</td><td>Delivery not received</td><td>KZ-01830</td><td><span class="status flagged">High</span></td><td><span class="status pending">Open</span></td><td><button class="action-btn" onclick="showToast('Case investigation requires connected evidence and records.')">Investigate</button></td></tr>
+     <tr><td>DSP-00020</td><td>Product quality complaint</td><td>KZ-01812</td><td><span class="status pending">Medium</span></td><td><span class="status review">Review</span></td><td><button class="action-btn" onclick="showToast('Case investigation requires connected evidence and records.')">Investigate</button></td></tr>
+     <tr><td>RSK-00007</td><td>Unusual payment pattern</td><td>TXN-00912</td><td><span class="status flagged">High</span></td><td><span class="status pending">Flagged</span></td><td><button class="action-btn" onclick="showToast('Risk investigation requires verified payment events.')">Investigate</button></td></tr>
+    </tbody></table></div>
+   </div>
+   <div class="notice"><strong>Risk management principle</strong>Flagging is not proof of wrongdoing. Require evidence, controlled investigation, documented decisions and a fair appeal process. Restrict access to sensitive case information.</div>
+  </section>
+
+  <section class="panel" id="audit">
+   <div class="page-head"><div><div class="eyebrow">Platform integrity</div><h1>Audit & security</h1><p class="page-description">Monitor administrative access, system integrity and security controls.</p></div><button class="btn btn-light" onclick="showToast('A real audit export requires server-side audit records.')">Export audit log</button></div>
+   <div class="notice"><strong>Security status: prototype only</strong>This page is not an authenticated admin system. Do not use it to manage real users, identity documents, payments or funds. Production access controls must be enforced by the backend.</div>
+   <div class="two-col">
+    <div class="card">
+     <div class="card-title">Required security controls</div>
+     <div class="metric-row"><span>Admin multi-factor authentication</span><strong>To implement</strong></div>
+     <div class="metric-row"><span>Role-based access control</span><strong>To implement</strong></div>
+     <div class="metric-row"><span>Database row-level security</span><strong>To implement</strong></div>
+     <div class="metric-row"><span>Encrypted sensitive information</span><strong>To implement</strong></div>
+     <div class="metric-row"><span>Rate limiting and abuse protection</span><strong>To implement</strong></div>
+     <div class="metric-row"><span>Automated backups</span><strong>To implement</strong></div>
+    </div>
+    <div class="card">
+     <div class="card-title">Financial security controls</div>
+     <div class="metric-row"><span>Server-side payment verification</span><strong>Required</strong></div>
+     <div class="metric-row"><span>Signed payment webhooks</span><strong>Required</strong></div>
+     <div class="metric-row"><span>Idempotent payment processing</span><strong>Required</strong></div>
+     <div class="metric-row"><span>Immutable financial ledger</span><strong>Required</strong></div>
+     <div class="metric-row"><span>Dual approval for sensitive actions</span><strong>Recommended</strong></div>
+     <div class="metric-row"><span>Reconciliation and anomaly alerts</span><strong>Required</strong></div>
+    </div>
+   </div>
+   <div class="table-card" style="margin-top:17px">
+    <div class="card-heading"><div><div class="card-title">Sample audit activity</div><div class="card-subtitle">Demonstration entries, not real security logs</div></div></div>
+    <div class="audit-row"><span class="audit-time">18 Dec · 09:42</span><span>Example administrator session initiated</span><span class="audit-user">DEMO ADMIN</span></div>
+    <div class="audit-row"><span class="audit-time">18 Dec · 09:20</span><span>Example product moderation queue reviewed</span><span class="audit-user">DEMO ADMIN</span></div>
+    <div class="audit-row"><span class="audit-time">17 Dec · 16:15</span><span>Example farmer application submitted</span><span class="audit-user">DEMO SYSTEM</span></div>
+    <div class="audit-row"><span class="audit-time">17 Dec · 14:08</span><span>Example logistics record updated</span><span class="audit-user">DEMO SYSTEM</span></div>
+   </div>
+  </section>
+  <div class="footer-note">KIMZ AGRIMARKET · COMMAND CENTRE · DEVELOPMENT PREVIEW · UGANDA</div>
+ </div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const labels={
+ overview:"Overview",farmers:"Farmer verification",products:"Product moderation",
+ orders:"Orders",logistics:"Logistics",finance:"Financial overview",
+ wallets:"Wallet oversight",customers:"Customers",transporters:"Transporters",
+ risk:"Risk & disputes",audit:"Audit & security"
+};
+function navigate(panel){
+ document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ const target=document.getElementById(panel);
+ if(!target)return;
+ target.classList.add("active");
+ const nav=document.querySelector('.nav button[data-panel="'+panel+'"]');
+ if(nav)nav.classList.add("active");
+ document.getElementById("breadcrumb").textContent=labels[panel]||"Overview";
+ document.getElementById("sidebar").classList.remove("open");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".nav button").forEach(button=>{
+ button.addEventListener("click",()=>navigate(button.dataset.panel));
+});
+document.getElementById("menuBtn").addEventListener("click",()=>{
+ document.getElementById("sidebar").classList.toggle("open");
+});
+function showToast(message){
+ const toast=document.getElementById("toast");
+ toast.textContent=message;
+ toast.style.display="block";
+ clearTimeout(window.kimzToastTimer);
+ window.kimzToastTimer=setTimeout(()=>toast.style.display="none",3300);
+}
+function setStatus(button,status){
+ const row=button.closest("tr");
+ const statusCell=row.querySelector("td:nth-last-child(2)");
+ if(!statusCell)return;
+ if(!confirm("Change this demonstration record to "+status+"?"))return;
+ statusCell.innerHTML='<span class="status '+(status==="Approved"?"approved":"rejected")+'">'+status+'</span>';
+ const actions=button.closest(".actions");
+ if(actions)actions.innerHTML='<span style="font-size:10px;color:#78847d">Demo decision recorded</span>';
+ showToast("Demonstration record updated. No real account or listing was changed.");
+}
+function filterTable(input,tableId){
+ const query=input.value.toLowerCase();
+ const rows=document.querySelectorAll("#"+tableId+" tbody tr");
+ rows.forEach(row=>row.style.display=row.innerText.toLowerCase().includes(query)?"":"none");
+}
+function filterStatus(select,tableId){
+ const value=select.value.toLowerCase();
+ document.querySelectorAll("#"+tableId+" tbody tr").forEach(row=>{
+  const status=row.querySelector(".status");
+  row.style.display=(!value||(status&&status.textContent.toLowerCase()===value))?"":"none";
+ });
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<script src="dashboard-live.js"></script>
+<script src="admin-console.js"></script>
+</body>
+</html>

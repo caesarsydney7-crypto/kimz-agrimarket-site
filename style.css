@@ -1,0 +1,683 @@
+
+/* ==================================================
+   KIMZ AGRIMARKET — SIGNATURE DESIGN SYSTEM
+   Version 2.0
+================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap');
+
+:root {
+    --pine: #102b22;
+    --pine-2: #183d30;
+    --pine-3: #244d3c;
+    --gold: #b99a62;
+    --gold-light: #ddc99e;
+    --paper: #f7f6f1;
+    --white: #fff;
+    --ink: #17221c;
+    --grey: #737d76;
+    --line: #e7e5dc;
+    --soft-green: #e9eee8;
+    --shadow: 0 20px 60px rgba(16,43,34,.08);
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'Manrope', Arial, sans-serif;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: var(--sans);
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button, input, select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* TOP ANNOUNCEMENT */
+
+.announcement {
+    background: var(--pine);
+    color: #e9e7dc;
+    text-align: center;
+    padding: 9px 15px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+/* MAIN NAVIGATION */
+
+.site-header {
+    height: 88px;
+    padding: 0 6.5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    z-index: 20;
+}
+
+.logo {
+    color: var(--pine);
+    font-family: var(--serif);
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -.8px;
+    white-space: nowrap;
+}
+
+.logo span {
+    color: var(--gold);
+}
+
+.logo small {
+    display: block;
+    font-family: var(--sans);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-top: -4px;
+}
+
+.main-nav {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.main-nav a {
+    font-size: 11px;
+    font-weight: 800;
+    color: #38463e;
+    transition: color .2s ease;
+}
+
+.main-nav a:hover {
+    color: var(--gold);
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.header-link {
+    padding: 11px 17px;
+    border: 1px solid var(--line);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--pine);
+}
+
+.header-cta {
+    padding: 12px 20px;
+    background: var(--pine);
+    color: var(--white);
+    font-size: 11px;
+    font-weight: 800;
+    border: 1px solid var(--pine);
+    transition: .25s ease;
+}
+
+.header-cta:hover {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--pine);
+}
+
+/* HERO */
+
+.signature-hero {
+    position: relative;
+    min-height: 590px;
+    display: flex;
+    align-items: center;
+    padding: 85px 8%;
+    color: white;
+    background:
+        linear-gradient(90deg,
+        rgba(8,32,23,.96) 0%,
+        rgba(8,32,23,.76) 52%,
+        rgba(8,32,23,.10) 100%),
+        url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=2000&q=85')
+        center/cover no-repeat;
+}
+
+.hero-content {
+    max-width: 720px;
+}
+
+.eyebrow {
+    color: var(--gold-light);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 23px;
+}
+
+.signature-hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(48px, 6vw, 82px);
+    line-height: 1.05;
+    font-weight: 500;
+    letter-spacing: -2px;
+    margin-bottom: 25px;
+}
+
+.signature-hero h1 em {
+    color: var(--gold-light);
+    font-weight: 500;
+}
+
+.hero-description {
+    color: #e1e7e0;
+    font-size: 15px;
+    max-width: 510px;
+    line-height: 1.9;
+}
+
+.hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 35px;
+}
+
+.btn-gold {
+    display: inline-block;
+    padding: 16px 25px;
+    background: var(--gold);
+    color: var(--pine);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    border: 1px solid var(--gold);
+    transition: .25s ease;
+}
+
+.btn-gold:hover {
+    background: var(--gold-light);
+    transform: translateY(-3px);
+}
+
+.btn-outline {
+    display: inline-block;
+    padding: 16px 25px;
+    color: white;
+    border: 1px solid rgba(255,255,255,.55);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+/* TRUST STRIP */
+
+.trust-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: white;
+    padding: 30px 7%;
+    border-bottom: 1px solid var(--line);
+}
+
+.trust-item {
+    text-align: center;
+    padding: 8px 15px;
+    border-right: 1px solid var(--line);
+}
+
+.trust-item:last-child {
+    border-right: none;
+}
+
+.trust-item strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 22px;
+    color: var(--pine);
+}
+
+.trust-item span {
+    font-size: 9px;
+    color: var(--grey);
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+/* GENERAL LAYOUT */
+
+.content-section {
+    padding: 95px 7%;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 25px;
+    margin-bottom: 40px;
+}
+
+.section-kicker {
+    color: var(--gold);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.section-heading h2 {
+    font-family: var(--serif);
+    font-size: clamp(32px, 4vw, 48px);
+    color: var(--pine);
+    font-weight: 500;
+    line-height: 1.2;
+    margin-top: 10px;
+}
+
+.section-heading p {
+    max-width: 420px;
+    color: var(--grey);
+    font-size: 13px;
+}
+
+/* CATEGORY CARDS */
+
+.category-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+.category-card {
+    min-height: 220px;
+    padding: 25px;
+    background: var(--soft-green);
+    border: 1px solid #dfe7de;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    transition: .3s ease;
+}
+
+.category-card:hover {
+    background: var(--pine);
+    color: white;
+    transform: translateY(-5px);
+}
+
+.category-number {
+    font-size: 10px;
+    color: var(--gold);
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: auto;
+}
+
+.category-card h3 {
+    font-family: var(--serif);
+    font-size: 23px;
+    font-weight: 600;
+}
+
+.category-card p {
+    font-size: 11px;
+    color: var(--grey);
+}
+
+.category-card:hover p {
+    color: #d6e0d8;
+}
+
+/* MARKETPLACE */
+
+.market-section {
+    background: white;
+}
+
+.market-toolbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+}
+
+.market-search {
+    width: min(520px, 100%);
+    padding: 15px 18px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    outline: none;
+    font-size: 12px;
+}
+
+.market-search:focus {
+    border-color: var(--gold);
+}
+
+.market-filter {
+    padding: 14px 17px;
+    border: 1px solid var(--line);
+    background: white;
+    font-size: 11px;
+}
+
+/* PRODUCT GRID */
+
+.market-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.market-card {
+    background: white;
+    border: 1px solid var(--line);
+    transition: .3s ease;
+    overflow: hidden;
+}
+
+.market-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow);
+}
+
+.market-image {
+    height: 220px;
+    position: relative;
+    overflow: hidden;
+    background: var(--soft-green);
+}
+
+.market-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .6s ease;
+}
+
+.market-card:hover .market-image img {
+    transform: scale(1.07);
+}
+
+.market-badge {
+    position: absolute;
+    top: 13px;
+    left: 13px;
+    background: var(--pine);
+    color: white;
+    padding: 7px 10px;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.market-info {
+    padding: 20px;
+}
+
+.market-category {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+}
+
+.market-info h3 {
+    font-family: var(--serif);
+    font-size: 22px;
+    color: var(--pine);
+    margin: 7px 0;
+}
+
+.market-location {
+    color: var(--grey);
+    font-size: 10px;
+    margin-bottom: 15px;
+}
+
+.market-price {
+    color: var(--pine);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.market-unit {
+    font-size: 10px;
+    color: var(--grey);
+    font-weight: 500;
+}
+
+.market-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    margin-top: 15px;
+    padding-top: 14px;
+}
+
+.market-bottom button {
+    background: var(--pine);
+    color: white;
+    padding: 10px 13px;
+    border: none;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .5px;
+}
+
+.market-bottom button:hover {
+    background: var(--gold);
+    color: var(--pine);
+}
+
+/* FARMER PROMOTION */
+
+.farmer-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--pine);
+    color: white;
+    align-items: center;
+    padding: 0;
+}
+
+.farmer-image {
+    min-height: 430px;
+    background:
+        url('https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=1200&q=85')
+        center/cover no-repeat;
+}
+
+.farmer-content {
+    padding: 65px 12%;
+}
+
+.farmer-content h2 {
+    font-family: var(--serif);
+    font-size: clamp(32px, 4vw, 48px);
+    font-weight: 500;
+    line-height: 1.2;
+    margin: 15px 0;
+}
+
+.farmer-content p {
+    color: #d4dfd7;
+    font-size: 13px;
+    margin-bottom: 25px;
+    line-height: 1.9;
+}
+
+/* FOOTER */
+
+.site-footer {
+    background: #091f18;
+    color: white;
+    padding: 70px 7% 25px;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 45px;
+    padding-bottom: 45px;
+}
+
+.footer-brand p {
+    max-width: 310px;
+    margin-top: 18px;
+    color: #aabbb0;
+    font-size: 12px;
+}
+
+.footer-column h4 {
+    color: var(--gold-light);
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+    text-transform: uppercase;
+}
+
+.footer-column a {
+    display: block;
+    color: #c6d1c9;
+    font-size: 11px;
+    margin-bottom: 12px;
+}
+
+.footer-column a:hover {
+    color: var(--gold-light);
+}
+
+.footer-bottom {
+    border-top: 1px solid rgba(255,255,255,.13);
+    padding-top: 22px;
+    color: #9aa99f;
+    font-size: 10px;
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 1050px) {
+    .market-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .category-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .main-nav {
+        gap: 15px;
+    }
+}
+
+@media(max-width: 760px) {
+    .site-header {
+        height: auto;
+        padding: 22px 5%;
+        flex-wrap: wrap;
+    }
+
+    .main-nav {
+        width: 100%;
+        order: 3;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .header-actions {
+        margin-left: auto;
+    }
+
+    .signature-hero {
+        min-height: 500px;
+        padding: 70px 7%;
+    }
+
+    .trust-strip {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    .trust-item:nth-child(2) {
+        border-right: none;
+    }
+
+    .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .farmer-section {
+        grid-template-columns: 1fr;
+    }
+
+    .farmer-image {
+        min-height: 280px;
+    }
+
+    .footer-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media(max-width: 480px) {
+    .market-grid,
+    .category-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .header-actions {
+        display: none;
+    }
+
+    .content-section {
+        padding: 65px 5%;
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .footer-bottom {
+        flex-direction: column;
+    }
+}

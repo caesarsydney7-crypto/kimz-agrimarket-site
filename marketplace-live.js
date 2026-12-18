@@ -1,0 +1,138 @@
+/* KIMZ Agrimarket - public marketplace data from Supabase */
+(function () {
+    "use strict";
+    const client = window.kimzSupabase;
+    const list = document.getElementById("productList");
+    if (!client || !list) return;
+
+    const count = document.getElementById("productCount");
+    const search = document.querySelector(".marketplace-tools input");
+    const categorySelect = document.querySelector(".marketplace-tools select");
+    let products = [];
+
+    function element(tag, className, value) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (value !== undefined) node.textContent = value;
+        return node;
+    }
+
+    function money(value) {
+        return "UGX " + new Intl.NumberFormat("en-UG").format(Number(value) || 0);
+    }
+
+    function render(items) {
+        list.replaceChildren();
+        if (!items.length) {
+            const empty = element("div", "kimz-empty-state");
+            empty.style.cssText = "grid-column:1/-1;padding:48px 24px;text-align:center;background:#fff;border:1px solid #e9e8e1;color:#52645a;";
+            const title = element("h3", "", "No approved products are listed yet");
+            title.style.cssText = "font-family:Georgia,serif;color:#173d30;font-size:25px;";
+            empty.append(title, element("p", "", "Farmer listings will appear here after KIMZ reviews and approves them."));
+            list.appendChild(empty);
+        }
+
+        items.forEach(product => {
+            const card = element("article", "market-card");
+            card.dataset.price = String(product.price);
+            card.dataset.name = product.name.toLowerCase();
+            card.dataset.category = product.category?.slug || "";
+
+            const imageWrap = element("div", "market-image");
+            const image = element("img");
+            image.src = product.image_url || "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80";
+            image.alt = product.name;
+            image.loading = "lazy";
+            imageWrap.append(image, element("span", "product-status", (product.category?.name || "AGRICULTURE").toUpperCase()));
+
+            const info = element("div", "market-info");
+            info.append(
+                element("span", "market-category", (product.category?.name || "AGRICULTURE").toUpperCase()),
+                element("h3", "", product.name),
+                element("p", "product-farmer", [product.farmer?.farm_name, product.district || product.farmer?.district, product.region || product.farmer?.region].filter(Boolean).join(" · ") || "Verified KIMZ farmer"),
+                element("p", "product-description", product.description || "Quality agricultural produce from a verified KIMZ farmer.")
+            );
+
+            const purchase = element("div", "product-purchase");
+            const price = element("strong", "market-price", money(product.price) + " ");
+            price.append(element("small", "market-unit", "/ " + product.unit));
+            const add = element("button", "", "Add to Cart +");
+            add.type = "button";
+            add.addEventListener("click", () => {
+                if (typeof window.addToCart === "function") window.addToCart({ id: product.id, name: product.name, price: Number(product.price), unit: product.unit });
+            });
+            purchase.append(price, add);
+            info.appendChild(purchase);
+            card.append(imageWrap, info);
+            list.appendChild(card);
+        });
+
+        if (count) count.textContent = items.length + (items.length === 1 ? " live product" : " live products");
+    }
+
+    function applyFilters() {
+        const term = (search?.value || "").trim().toLowerCase();
+        const category = categorySelect?.value || "";
+        let filtered = products.filter(product => {
+            const matchesText = !term || [product.name, product.description, product.district, product.region, product.farmer?.farm_name, product.category?.name].filter(Boolean).join(" ").toLowerCase().includes(term);
+            const matchesCategory = !category || category === "all" || product.category?.slug === category;
+            return matchesText && matchesCategory;
+        });
+        const sort = document.getElementById("productSort")?.value;
+        if (sort === "price-low") filtered.sort((a,b) => a.price-b.price);
+        if (sort === "price-high") filtered.sort((a,b) => b.price-a.price);
+        if (sort === "name") filtered.sort((a,b) => a.name.localeCompare(b.name));
+        render(filtered);
+    }
+
+    async function loadCategories() {
+        if (!categorySelect) return;
+        const { data, error } = await client.from("categories")
+            .select("name,slug").eq("is_active", true).order("sort_order");
+        if (error || !data) return;
+        categorySelect.replaceChildren();
+        const all = element("option", "", "All categories");
+        all.value = "all";
+        categorySelect.appendChild(all);
+        data.forEach(category => {
+            const option = element("option", "", category.name);
+            option.value = category.slug;
+            categorySelect.appendChild(option);
+        });
+    }
+
+    async function loadProducts() {
+        list.setAttribute("aria-busy", "true");
+        const { data, error } = await client
+            .from("products")
+            .select("id,name,description,price,unit,region,district,category:categories(name,slug),farmer:farmer_profiles(farm_name,region,district),images:product_images(storage_path,alt_text,sort_order)")
+            .eq("status", "active")
+            .order("created_at", { ascending: false });
+
+        list.removeAttribute("aria-busy");
+        if (error) {
+            console.error("KIMZ marketplace could not load:", error);
+            list.replaceChildren();
+            const message = element("p", "", "We couldn't load marketplace listings right now. Please refresh and try again.");
+            message.style.cssText = "grid-column:1/-1;padding:35px;text-align:center;color:#8b3434;";
+            list.appendChild(message);
+            if (count) count.textContent = "Marketplace temporarily unavailable";
+            return;
+        }
+
+        products = await Promise.all((data || []).map(async product => {
+            const firstImage = (product.images || []).sort((a,b) => a.sort_order-b.sort_order)[0];
+            if (firstImage?.storage_path) {
+                const { data: signed, error: imageError } = await client.storage.from("product-images").createSignedUrl(firstImage.storage_path, 3600);
+                if (!imageError && signed?.signedUrl) product.image_url = signed.signedUrl;
+            }
+            return product;
+        }));
+        applyFilters();
+    }
+
+    search?.addEventListener("input", applyFilters);
+    categorySelect?.addEventListener("change", applyFilters);
+    document.getElementById("productSort")?.addEventListener("change", applyFilters);
+    Promise.all([loadCategories(), loadProducts()]);
+})();

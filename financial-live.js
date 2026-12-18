@@ -89,9 +89,10 @@
     if(!hasCustomer&&!hasFarmer)return;
     const p=await identity();if(!p)return;
     if(hasCustomer&&p.role==='customer'){
-      await loadCustomerProfile();
-      const profileForm=$('profileForm');if(profileForm&&!profileForm.dataset.kimzBound){profileForm.dataset.kimzBound='1';profileForm.addEventListener('submit',saveCustomerProfile,true);}
+      const profileForm=$('profileForm');
       if(profileForm&&!$('profileMessage')){const m=document.createElement('p');m.id='profileMessage';m.setAttribute('role','status');profileForm.appendChild(m);}
+      await loadCustomerProfile();
+      if(profileForm&&!profileForm.dataset.kimzBound){profileForm.dataset.kimzBound='1';profileForm.addEventListener('submit',saveCustomerProfile,true);}
 
       $('walletDepositForm').addEventListener('submit',deposit);
       $('walletRefresh')?.addEventListener('click',loadCustomerWallet);

@@ -63,11 +63,36 @@
     alert('Your payout request has been recorded. KIMZ will review it and execute the transfer manually through the approved provider console. Request: '+data.request_id);
     $('withdrawalForm')?.reset();await loadFarmerWallet();
   }
+
+  async function saveCustomerProfile(event){
+    event.preventDefault();event.stopImmediatePropagation();
+    const button=event.currentTarget.querySelector('button[type="submit"]');
+    if(button){button.disabled=true;button.textContent='SAVING…';}
+    const name=$('customerName')?.value.trim()||'';
+    const phone=$('customerPhone')?.value.trim()||'';
+    const {error}=await sb.from('profiles').update({display_name:name||null,phone:phone||null,updated_at:new Date().toISOString()}).eq('id',user.id);
+    if(button){button.disabled=false;button.textContent='Save Profile';}
+    if(error){message('profileMessage','Profile could not be saved: '+error.message,true);return;}
+    message('profileMessage','Your profile details have been saved.');
+  }
+  async function loadCustomerProfile(){
+    const {data:p,error}=await sb.from('profiles').select('display_name,phone').eq('id',user.id).maybeSingle();
+    if(error){message('profileMessage','Profile could not be loaded: '+error.message,true);return;}
+    if($('customerName'))$('customerName').value=p?.display_name||'';
+    if($('customerPhone'))$('customerPhone').value=p?.phone||'';
+    const {data:{user:u}}=await sb.auth.getUser();
+    if($('customerEmail')){$('customerEmail').value=u?.email||'';$('customerEmail').readOnly=true;$('customerEmail').title='Email changes require a verified account email update.';}
+  }
+
   async function start(){
     const hasCustomer=$('walletDepositForm');const hasFarmer=$('withdrawalForm')&&$('farmerAvailableBalance');
     if(!hasCustomer&&!hasFarmer)return;
     const p=await identity();if(!p)return;
     if(hasCustomer&&p.role==='customer'){
+      await loadCustomerProfile();
+      const profileForm=$('profileForm');if(profileForm&&!profileForm.dataset.kimzBound){profileForm.dataset.kimzBound='1';profileForm.addEventListener('submit',saveCustomerProfile,true);}
+      if(profileForm&&!$('profileMessage')){const m=document.createElement('p');m.id='profileMessage';m.setAttribute('role','status');profileForm.appendChild(m);}
+
       $('walletDepositForm').addEventListener('submit',deposit);
       $('walletRefresh')?.addEventListener('click',loadCustomerWallet);
       await loadCustomerWallet();

@@ -170,17 +170,17 @@ tbody tr:last-child td{border-bottom:0}
  <div class="notice"><strong>Account verification:</strong> Your farmer account must be reviewed and approved by KIMZ before you can publish products and accept live orders. This dashboard is currently a demonstration prototype.</div>
 
  <div class="stats">
-  <div class="stat"><div class="stat-top"><small>Listed Products</small><span class="stat-icon">▦</span></div><h3 id="productCount">0</h3><p>Products in this preview</p></div>
+  <div class="stat"><div class="stat-top"><small>Listed Products</small><span class="stat-icon">▦</span></div><h3 id="productCount">0</h3><p>Products in your live catalogue</p></div>
   <div class="stat"><div class="stat-top"><small>Orders Received</small><span class="stat-icon">▣</span></div><h3>0</h3><p>Customer orders</p></div>
   <div class="stat"><div class="stat-top"><small>Farmer Earnings</small><span class="stat-icon">◈</span></div><h3>UGX 0</h3><p>Illustrative wallet balance</p></div>
-  <div class="stat"><div class="stat-top"><small>Active Inventory</small><span class="stat-icon">▤</span></div><h3 id="stockCount">0</h3><p>Units entered in this preview</p></div>
+  <div class="stat"><div class="stat-top"><small>Active Inventory</small><span class="stat-icon">▤</span></div><h3 id="stockCount">0</h3><p>Units in your live inventory</p></div>
  </div>
 
  <div class="section-heading"><h2>Business performance</h2></div>
  <div class="panel">
   <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-   <div><strong style="font-size:13px">Sales activity</strong><p class="muted" style="font-size:10px">Illustrative performance chart</p></div>
-   <span class="pill blue">DEMO DATA</span>
+   <div><strong style="font-size:13px">Sales activity</strong><p class="muted" style="font-size:10px">Sales activity will appear when you receive orders</p></div>
+   <span class="pill blue">LIVE DATA</span>
   </div>
   <div class="chart">
    <div class="bar-wrap"><div class="bar" style="height:20%"></div><small>Mon</small></div>
@@ -300,7 +300,7 @@ tbody tr:last-child td{border-bottom:0}
  <div class="panel">
   <form id="verificationForm" class="form-grid">
    <div class="field"><label>Legal full name</label><input id="legalName" required placeholder="Full legal name"></div>
-   <div class="field"><label>National identification number</label><input id="nationalId" required placeholder="Identification number"></div>
+   <div class="field"><label>Farm or business name</label><input id="verificationFarmName" required placeholder="Registered farm or business name"></div>
    <div class="field"><label>Registered phone number</label><input id="verifyPhone" required placeholder="+256..."></div>
    <div class="field"><label>District of operation</label><input id="verifyDistrict" required placeholder="District"></div>
    <div class="field"><label>Farmer category</label><select id="farmerType"><option>Individual farmer</option><option>Farm business</option><option>Farmers cooperative</option><option>Agricultural supplier</option><option>Livestock producer</option><option>Fish farmer</option></select></div>
@@ -308,7 +308,7 @@ tbody tr:last-child td{border-bottom:0}
    <div class="field full"><label>Farm location and description</label><textarea id="farmDescription" rows="3" placeholder="Explain where your farm is located and what you produce..." required></textarea></div>
    <div class="field full"><button class="primary" type="submit">Save Verification Application</button></div>
   </form>
-  <p class="muted" style="font-size:10px;line-height:1.7;margin-top:14px">This demonstration form does not transmit or securely store identity documents. A production verification process will use protected document storage, consent, restricted access and administrative review.</p>
+  <p class="muted" style="font-size:10px;line-height:1.7;margin-top:14px">Do not enter your National ID number here. KIMZ will request identity documents through a separate protected verification process if required.</p>
  </div>
 </section>
 
@@ -317,7 +317,7 @@ tbody tr:last-child td{border-bottom:0}
  <div class="panel">
   <form id="farmForm" class="form-grid">
    <div class="field"><label>Farm or business name</label><input id="farmName" placeholder="Your farm name"></div>
-   <div class="field"><label>Business district</label><input id="farmDistrict" placeholder="District"></div>
+   <div class="field"><label>Business district</label><input id="farmDistrict" placeholder="District"></div>\n   <div class="field"><label>Region</label><input id="farmRegion" placeholder="Central, Eastern, Northern or Western"></div>
    <div class="field"><label>Main agricultural activity</label><select id="farmActivity"><option>Crop farming</option><option>Livestock</option><option>Poultry</option><option>Aquaculture</option><option>Mixed farming</option><option>Agricultural inputs</option><option>Other</option></select></div>
    <div class="field"><label>Business phone</label><input id="farmPhone" placeholder="+256..."></div>
    <div class="field full"><label>About the farm</label><textarea id="farmAbout" rows="4" placeholder="Tell customers about your farm, products and quality standards..."></textarea></div>

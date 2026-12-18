@@ -84,6 +84,33 @@
     if($('customerEmail')){$('customerEmail').value=u?.email||'';$('customerEmail').readOnly=true;$('customerEmail').title='Email changes require a verified account email update.';}
   }
 
+
+  async function loadSupportHistory(){
+    const box=$('customerSupportHistory');if(!box)return;
+    const {data,error}=await sb.from('support_requests').select('id,category,message,status,created_at,admin_note').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(30);
+    if(error){box.textContent='Could not load support requests: '+error.message;return;}
+    box.replaceChildren();
+    if(!data?.length){box.textContent='No support requests submitted yet.';return;}
+    data.forEach(t=>{const item=document.createElement('div');item.style.cssText='padding:10px 0;border-bottom:1px solid #e8ece7';
+      const title=document.createElement('strong');title.textContent=t.category.replace(/_/g,' ').toUpperCase()+' · '+t.status.toUpperCase();
+      const detail=document.createElement('p');detail.textContent=t.message;detail.style.margin='5px 0';
+      const date=document.createElement('small');date.textContent=new Date(t.created_at).toLocaleString('en-UG');
+      item.append(title,detail,date);if(t.admin_note){const note=document.createElement('p');note.textContent='KIMZ response: '+t.admin_note;item.append(note);}box.append(item);
+    });
+  }
+  async function submitSupportRequest(event){
+    event.preventDefault();const form=event.currentTarget;const btn=form.querySelector('button[type="submit"]');if(btn){btn.disabled=true;btn.textContent='SUBMITTING…';}
+    const labels={'Order issue':'order_issue','Refund request':'refund_request','Delivery assistance':'delivery_assistance','General enquiry':'general_enquiry'};
+    const category=labels[$('supportCategory')?.value]||'general_enquiry';const messageText=$('supportMessage')?.value.trim()||'';
+    if(messageText.length<10){message('customerSupportHistory','Please describe the issue in at least 10 characters.',true);if(btn){btn.disabled=false;btn.textContent='Submit Request';}return;}
+    let orderId=null;const orderRef=$('supportOrder')?.value.trim()||'';
+    if(orderRef){const {data:o,error}=await sb.from('orders').select('id').eq('order_number',orderRef).eq('customer_id',user.id).maybeSingle();if(error||!o){message('customerSupportHistory','That order number was not found on your account. Check it and try again.',true);if(btn){btn.disabled=false;btn.textContent='Submit Request';}return;}orderId=o.id;}
+    const {error}=await sb.from('support_requests').insert({customer_id:user.id,order_id:orderId,category,message:messageText,status:'open'});
+    if(btn){btn.disabled=false;btn.textContent='Submit Request';}
+    if(error){message('customerSupportHistory','Request could not be submitted: '+error.message,true);return;}
+    form.reset();message('customerSupportHistory','Your request has been sent to KIMZ support.');await loadSupportHistory();
+  }
+
   async function start(){
     const hasCustomer=$('walletDepositForm');const hasFarmer=$('withdrawalForm')&&$('farmerAvailableBalance');
     if(!hasCustomer&&!hasFarmer)return;
@@ -97,6 +124,8 @@
       $('walletDepositForm').addEventListener('submit',deposit);
       $('walletRefresh')?.addEventListener('click',loadCustomerWallet);
       await loadCustomerWallet();
+      const supportForm=$('supportForm');if(supportForm&&!supportForm.dataset.kimzBound){supportForm.dataset.kimzBound='1';supportForm.addEventListener('submit',submitSupportRequest);}
+      await loadSupportHistory();
     }
     if(hasFarmer&&p.role==='farmer'){
       $('withdrawalForm').addEventListener('submit',payout);

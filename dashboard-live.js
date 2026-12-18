@@ -22,6 +22,13 @@
   }
   function showError(message){ let box=$('kimzLiveError'); if(!box){box=document.createElement('div');box.id='kimzLiveError';box.style.cssText='margin:16px 0;padding:13px 16px;border:1px solid #efd9a9;background:#fff8e8;color:#70551f;border-radius:9px;font:12px/1.6 Arial'; document.querySelector('main')?.prepend(box);} box.textContent=message; }
   async function start(){
+    const nav=document.querySelector('.header-links,.header-right');
+    if(nav&&!$('kimzSignOut')){
+      const out=document.createElement('button');out.id='kimzSignOut';out.type='button';out.textContent='Sign out';
+      out.style.cssText='border:1px solid currentColor;background:transparent;color:inherit;padding:9px 13px;border-radius:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-left:8px';
+      out.addEventListener('click',async()=>{out.disabled=true;out.textContent='Signing out…';const {error}=await sb.auth.signOut();if(error){out.disabled=false;out.textContent='Sign out';showError('Sign out failed: '+error.message);return;}location.replace('account.html');});
+      nav.appendChild(out);
+    }
     document.body.style.visibility='hidden';
     if(!sb){document.body.style.visibility='visible';showError('KIMZ could not load its secure database connection. Refresh while connected to the internet.');return;}
     const {data:{user},error:authError}=await sb.auth.getUser();

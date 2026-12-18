@@ -181,6 +181,36 @@
     notice('Farm profile saved securely. Verification status remains controlled by KIMZ administrators.',true);
     if(button){button.disabled=false;button.textContent='Save Farm Profile';}
   }
+
+  async function loadFarmerDocuments() {
+    const box=$('farmerDocumentStatus'); if(!box)return;
+    const {data,error}=await sb.from('farmer_documents').select('id,document_type,status,created_at').eq('farmer_id',farmerId).order('created_at',{ascending:false});
+    if(error){box.textContent='Document status unavailable: '+error.message;return;}
+    if(!data?.length){box.textContent='No documents submitted yet.';return;}
+    box.replaceChildren();
+    data.forEach(d=>{const p=document.createElement('p');p.textContent=d.document_type.replace(/_/g,' ')+' — '+d.status.toUpperCase()+' — '+new Date(d.created_at).toLocaleDateString('en-UG');box.appendChild(p);});
+  }
+  async function uploadVerificationDocuments() {
+    const items=[
+      ['farmerIdentityDocument','national_id'],
+      ['farmerBusinessDocument','business_registration'],
+      ['farmerFarmEvidence','land_or_lease_evidence']
+    ];
+    for(const [inputId,type] of items){
+      const file=$(inputId)?.files?.[0]; if(!file)continue;
+      const allowed=['application/pdf','image/jpeg','image/png','image/webp'];
+      if(!allowed.includes(file.type)||file.size>10*1024*1024)throw new Error('Each verification document must be PDF, JPG, PNG or WEBP and no larger than 10 MB.');
+      const ext=(file.name.split('.').pop()||'file').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const path=farmerId+'/'+crypto.randomUUID()+'.'+ext;
+      const {error:uploadError}=await sb.storage.from('farmer-documents').upload(path,file,{upsert:false,contentType:file.type});
+      if(uploadError)throw new Error('Document upload failed: '+uploadError.message);
+      const {error:recordError}=await sb.from('farmer_documents').insert({farmer_id:farmerId,document_type:type,storage_path:path,status:'pending'});
+      if(recordError){await sb.storage.from('farmer-documents').remove([path]);throw new Error('Document record could not be saved: '+recordError.message);}
+      $(inputId).value='';
+    }
+    await loadFarmerDocuments();
+  }
+
   async function submitVerification(event) {
     event.preventDefault(); event.stopImmediatePropagation();
     const form=event.currentTarget;
@@ -190,7 +220,8 @@
     if(!payload.farm_name||!payload.district||!payload.contact_phone){notice('Complete farm name, district and phone number.');return;}
     const {error}=await sb.from('farmer_profiles').upsert(payload,{onConflict:'farmer_id'});
     if(error){notice('Verification application could not be submitted: '+error.message);return;}
-    notice('Your farmer application has been submitted. KIMZ must review and approve it before you can sell. National ID numbers are not collected in this form.',true);
+    try{await uploadVerificationDocuments();}catch(uploadError){notice('Your application details were saved, but a document could not be uploaded: '+uploadError.message);return;}
+    notice('Your farmer application and documents have been submitted privately. KIMZ must review and approve the application before you can sell.',true);
     await refresh();
   }
   function bindFarmForms() {
@@ -202,6 +233,7 @@
     if (!sb || !user) return;
     farmerId = user.id; approved = farmerProfile?.verification_status === 'approved';
     bindFarmForms();
+    await loadFarmerDocuments();
     const {data: savedFarm}=await sb.from('farmer_profiles').select('farm_name,description,region,district,contact_phone,farmer_type,years_experience').eq('farmer_id',farmerId).maybeSingle();
     if(savedFarm){
       if($('farmName'))$('farmName').value=savedFarm.farm_name||'';

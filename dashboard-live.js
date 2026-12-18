@@ -41,13 +41,14 @@
     if(expected==='transporter') await transporter(user,profile);
   }
   async function farmer(user,profile){
-    const [{data:fp,error:fe},{data:products,error:pe},{data:wallet},{data:tx},{data:items,error:ie}]=await Promise.all([
+    const [{data:fp,error:fe},{data:products,error:pe},{data:wallet},{data:items,error:ie}]=await Promise.all([
       sb.from('farmer_profiles').select('farm_name,region,district,verification_status').eq('farmer_id',user.id).maybeSingle(),
       sb.from('products').select('id,name,unit,price,stock_quantity,status,created_at,categories(name)').eq('farmer_id',user.id).order('created_at',{ascending:false}),
-      sb.from('wallets').select('balance').eq('user_id',user.id).maybeSingle(),
-      sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').order('created_at',{ascending:false}).limit(15),
+      sb.from('wallets').select('id,balance').eq('user_id',user.id).maybeSingle(),
       sb.from('order_items').select('id,product_name_snapshot,quantity,line_total,created_at,order_id').eq('farmer_id',user.id).order('created_at',{ascending:false}).limit(30)
     ]);
+    const {data:tx,error:txError}=await sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').eq('wallet_id',wallet?.id||'00000000-0000-0000-0000-000000000000').order('created_at',{ascending:false}).limit(15);
+    if(txError)showError('Farmer wallet activity could not be loaded: '+txError.message);
     if(fe) showError('Farmer profile could not be read: '+fe.message);
     if(pe) showError('Product records could not be read: '+pe.message);
     const farm=fp?.farm_name||profile.display_name||'Farmer account'; set('sideFarmName',farm);
@@ -69,12 +70,13 @@
     if (window.initKimzFarmerProducts) await window.initKimzFarmerProducts(user, fp);
   }
   async function customer(user,profile){
-    const [{data:orders,error:oe},{data:wallet},{data:tx},{data:addresses}]=await Promise.all([
+    const [{data:orders,error:oe},{data:wallet},{data:addresses}]=await Promise.all([
       sb.from('orders').select('id,order_number,status,total_amount,created_at,order_items(product_name_snapshot,quantity),deliveries(tracking_code,status,delivery_mode,delivery_fee)').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
-      sb.from('wallets').select('balance').eq('user_id',user.id).maybeSingle(),
-      sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').eq('wallet_id',wallet?.id||'00000000-0000-0000-0000-000000000000').order('created_at',{ascending:false}).limit(20),
+      sb.from('wallets').select('id,balance').eq('user_id',user.id).maybeSingle(),
       sb.from('addresses').select('id').eq('user_id',user.id)
     ]);
+    const {data:tx,error:txError}=await sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').eq('wallet_id',wallet?.id||'00000000-0000-0000-0000-000000000000').order('created_at',{ascending:false}).limit(20);
+    if(txError)showError('Customer wallet activity could not be loaded: '+txError.message);
     if(oe) showError('Your order history could not be loaded: '+oe.message);
     const list=orders||[];set('totalOrders',list.length);set('addressCount',(addresses||[]).length);
     const active=list.filter(o=>!['delivered','cancelled','refunded'].includes(String(o.status).toLowerCase()));set('activeOrders',active.length);
@@ -102,12 +104,13 @@
     if($('profileForm')){const name=$('profileForm').querySelector('input');if(name&&profile.display_name)name.value=profile.display_name;}
   }
   async function transporter(user,profile){
-    const [{data:tp,error:te},{data:deliveries,error:de},{data:wallet},{data:tx}]=await Promise.all([
+    const [{data:tp,error:te},{data:deliveries,error:de},{data:wallet}]=await Promise.all([
       sb.from('transporter_profiles').select('business_name,vehicle_type,vehicle_registration,service_regions,verification_status').eq('transporter_id',user.id).maybeSingle(),
       sb.from('deliveries').select('id,order_id,status,delivery_fee,tracking_code,assigned_at,picked_up_at,delivered_at,delivery_mode').eq('transporter_id',user.id).order('created_at',{ascending:false}).limit(100),
-      sb.from('wallets').select('balance').eq('user_id',user.id).maybeSingle(),
-      sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').order('created_at',{ascending:false}).limit(20)
+      sb.from('wallets').select('id,balance').eq('user_id',user.id).maybeSingle()
     ]);
+    const {data:tx,error:txError}=await sb.from('wallet_transactions').select('id,transaction_type,amount,description,created_at,wallet_id').eq('wallet_id',wallet?.id||'00000000-0000-0000-0000-000000000000').order('created_at',{ascending:false}).limit(20);
+    if(txError)showError('Transporter wallet activity could not be loaded: '+txError.message);
     if(te)showError('Transporter profile could not be loaded: '+te.message);if(de)showError('Assigned deliveries could not be loaded: '+de.message);
     const list=deliveries||[];const done=list.filter(d=>['delivered','completed'].includes(String(d.status).toLowerCase()));const active=list.filter(d=>!['delivered','completed','cancelled'].includes(String(d.status).toLowerCase()));
     set('totalDeliveries',done.length);set('activeDeliveries',active.length);

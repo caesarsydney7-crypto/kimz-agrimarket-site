@@ -303,12 +303,16 @@ tbody tr:last-child td{border-bottom:0}
    <div class="field"><label>Farm or business name</label><input id="verificationFarmName" required placeholder="Registered farm or business name"></div>
    <div class="field"><label>Registered phone number</label><input id="verifyPhone" required placeholder="+256..."></div>
    <div class="field"><label>District of operation</label><input id="verifyDistrict" required placeholder="District"></div>
+   <div class="field full"><label>National ID / identity document (PDF, JPG, PNG or WEBP)</label><input id="farmerIdentityDocument" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></div>
+   <div class="field full"><label>Business registration (optional)</label><input id="farmerBusinessDocument" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></div>
+   <div class="field full"><label>Farm / land evidence (optional)</label><input id="farmerFarmEvidence" type="file" accept=".pdf,image/jpeg,image/png,image/webp"></div>
+   <div class="field full"><small class="muted">Private documents: visible only to you and authorised KIMZ administrators. Maximum 10 MB per file.</small></div>
    <div class="field"><label>Farmer category</label><select id="farmerType"><option>Individual farmer</option><option>Farm business</option><option>Farmers cooperative</option><option>Agricultural supplier</option><option>Livestock producer</option><option>Fish farmer</option></select></div>
    <div class="field"><label>Years of farming experience</label><select id="experience"><option>Less than 1 year</option><option>1–3 years</option><option>4–7 years</option><option>8–15 years</option><option>More than 15 years</option></select></div>
    <div class="field full"><label>Farm location and description</label><textarea id="farmDescription" rows="3" placeholder="Explain where your farm is located and what you produce..." required></textarea></div>
    <div class="field full"><button class="primary" type="submit">Save Verification Application</button></div>
   </form>
-  <p class="muted" style="font-size:10px;line-height:1.7;margin-top:14px">Do not enter your National ID number here. KIMZ will request identity documents through a separate protected verification process if required.</p>
+  <div class="panel" style="margin-top:14px"><h3>Submitted verification documents</h3><div id="farmerDocumentStatus" class="muted">Loading document status…</div></div>
  </div>
 </section>
 
@@ -317,7 +321,8 @@ tbody tr:last-child td{border-bottom:0}
  <div class="panel">
   <form id="farmForm" class="form-grid">
    <div class="field"><label>Farm or business name</label><input id="farmName" placeholder="Your farm name"></div>
-   <div class="field"><label>Business district</label><input id="farmDistrict" placeholder="District"></div>\n   <div class="field"><label>Region</label><input id="farmRegion" placeholder="Central, Eastern, Northern or Western"></div>
+   <div class="field"><label>Business district</label><input id="farmDistrict" placeholder="District"></div>
+   <div class="field"><label>Region</label><input id="farmRegion" placeholder="Central, Eastern, Northern or Western"></div>
    <div class="field"><label>Main agricultural activity</label><select id="farmActivity"><option>Crop farming</option><option>Livestock</option><option>Poultry</option><option>Aquaculture</option><option>Mixed farming</option><option>Agricultural inputs</option><option>Other</option></select></div>
    <div class="field"><label>Business phone</label><input id="farmPhone" placeholder="+256..."></div>
    <div class="field full"><label>About the farm</label><textarea id="farmAbout" rows="4" placeholder="Tell customers about your farm, products and quality standards..."></textarea></div>

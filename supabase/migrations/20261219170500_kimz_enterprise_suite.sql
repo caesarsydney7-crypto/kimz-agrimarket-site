@@ -196,3 +196,15 @@ create index if not exists auction_bidder_idx on public.auction_bids(bidder_id);
 create index if not exists kimz_disputes_opener_idx on public.kimz_disputes(opened_by,created_at desc);
 create index if not exists kimz_disputes_order_idx on public.kimz_disputes(order_id);
 create index if not exists kimz_disputes_assignee_idx on public.kimz_disputes(assigned_to);
+
+-- Separate warehouse read/write permissions while keeping one read policy.
+drop policy if exists warehouse_admin_all on public.warehouse_locations;
+drop policy if exists warehouse_active_read on public.warehouse_locations;
+create policy warehouse_locations_read on public.warehouse_locations for select to authenticated
+using(status='active' or (select private.is_kimz_admin()));
+create policy warehouse_locations_insert on public.warehouse_locations for insert to authenticated
+with check((select private.is_kimz_admin()) and created_by=(select auth.uid()));
+create policy warehouse_locations_update on public.warehouse_locations for update to authenticated
+using((select private.is_kimz_admin())) with check((select private.is_kimz_admin()));
+create policy warehouse_locations_delete on public.warehouse_locations for delete to authenticated
+using((select private.is_kimz_admin()));

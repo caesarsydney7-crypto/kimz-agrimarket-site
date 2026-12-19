@@ -176,6 +176,7 @@
         recentlyViewedIds = [id, ...recentlyViewedIds.filter(item => item !== id)].slice(0, 8);
         writeIds(recentlyViewedKey, recentlyViewedIds);
         renderRecentlyViewed();
+        renderFreshArrivals();
     }
     function renderRecentlyViewed() {
         let section = document.getElementById("kimzRecentlyViewed");
@@ -385,7 +386,7 @@
         list.setAttribute("aria-busy", "true");
         const { data, error } = await client
             .from("products")
-            .select("id,name,description,price,unit,stock_quantity,minimum_order_quantity,region,district,category:categories(name,slug),farmer:farmer_profiles(farm_name,region,district),images:product_images(storage_path,alt_text,sort_order)")
+            .select("id,name,description,price,unit,stock_quantity,minimum_order_quantity,region,district,created_at,category:categories(name,slug),farmer:farmer_profiles(farm_name,region,district),images:product_images(storage_path,alt_text,sort_order)")
             .eq("status", "active")
             .order("created_at", { ascending: false });
 
@@ -412,6 +413,96 @@
         renderRecentlyViewed();
     }
 
+
+    function injectMarketplaceExtras() {
+        if (document.getElementById("kimzMarketplaceExtras")) return;
+        const anchor = document.querySelector(".marketplace-content");
+        if (!anchor) return;
+        const section = document.createElement("section");
+        section.id = "kimzMarketplaceExtras";
+        section.innerHTML = `
+          <div class="kimz-fresh-panel"><div><span class="section-kicker">STRAIGHT FROM THE FARM</span><h2>Fresh from Uganda's farms.</h2><p>Discover recently listed produce from KIMZ farmers.</p></div><div id="kimzFreshList" class="kimz-fresh-list"><span>Loading fresh arrivals…</span></div></div>
+          <div class="kimz-request-panel"><div><span class="section-kicker">CAN'T FIND WHAT YOU NEED?</span><h2>Tell us what you're looking for.</h2><p>Send a product request and KIMZ can help connect your demand with farmers.</p></div>
+            <form id="kimzProductRequestForm" class="kimz-request-form">
+              <label>Product needed<input name="product_name" required minlength="2" maxlength="100" placeholder="e.g. 50 kg of fresh beans"></label>
+              <div class="kimz-request-fields"><label>Quantity<input name="quantity" type="number" min="0.01" step="0.01" required placeholder="e.g. 50"></label><label>Unit<select name="unit" required><option value="kg">Kilograms (kg)</option><option value="tonnes">Tonnes</option><option value="bags">Bags</option><option value="crates">Crates</option><option value="pieces">Pieces</option><option value="litres">Litres</option></select></label></div>
+              <label>District<input name="district" required minlength="2" maxlength="80" placeholder="Where do you need it?"></label>
+              <label>Additional details (optional)<textarea name="notes" maxlength="1000" rows="3" placeholder="Quality, delivery timing or other requirements"></textarea></label>
+              <button type="submit">Submit product request ↗</button><p id="kimzRequestStatus" role="status" aria-live="polite"></p>
+            </form>
+          </div>`;
+        anchor.parentNode.insertBefore(section, anchor);
+        document.getElementById("kimzProductRequestForm").addEventListener("submit", submitProductRequest);
+    }
+    function renderFreshArrivals() {
+        const target = document.getElementById("kimzFreshList");
+        if (!target) return;
+        const fresh = products.slice().sort((a,b) => new Date(b.created_at || 0)-new Date(a.created_at || 0)).slice(0,4);
+        target.replaceChildren();
+        if (!fresh.length) { target.textContent = "New farmer listings will appear here."; return; }
+        fresh.forEach(product => {
+            const item = element("button","kimz-fresh-item");
+            item.type = "button";
+            const image = document.createElement("img");
+            image.src = product.image_url || "";
+            image.alt = "";
+            const details = element("span","");
+            details.append(element("strong","",product.name),element("small","",money(product.price)+" / "+product.unit));
+            item.append(image,details);
+            item.addEventListener("click", () => {
+                const card = Array.from(list.querySelectorAll(".market-card")).find(node => node.dataset.productId === String(product.id));
+                if (card) card.scrollIntoView({behavior:"smooth",block:"center"});
+                else { search.value = product.name; applyFilters(); }
+            });
+            target.appendChild(item);
+        });
+    }
+    async function submitProductRequest(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const status = document.getElementById("kimzRequestStatus");
+        const button = form.querySelector("button[type=submit]");
+        button.disabled = true;
+        status.textContent = "Submitting your request…";
+        try {
+            const { data: authData, error: authError } = await client.auth.getUser();
+            if (authError || !authData?.user) {
+                status.textContent = "Please sign in to submit a product request.";
+                window.location.href = "account.html?next=products.html";
+                return;
+            }
+            const values = new FormData(form);
+            const payload = {customer_id:authData.user.id,product_name:String(values.get("product_name")).trim(),quantity:Number(values.get("quantity")),unit:String(values.get("unit")),district:String(values.get("district")).trim(),notes:String(values.get("notes") || "").trim() || null};
+            const { error } = await client.from("product_requests").insert(payload);
+            if (error) throw error;
+            form.reset();
+            status.textContent = "Request received. KIMZ will review it and follow up through your account contact details.";
+        } catch (error) {
+            console.error("KIMZ product request failed:",error);
+            status.textContent = "We couldn't submit that request. Please sign in and try again.";
+        } finally { button.disabled = false; }
+    }
+    const extrasStyle = document.createElement("style");
+    extrasStyle.textContent = `
+      #kimzMarketplaceExtras{padding:26px 7% 8px;background:#f7f6f1}
+      .kimz-fresh-panel,.kimz-request-panel{max-width:1500px;margin:0 auto 28px;padding:26px;background:#fff;border:1px solid #e7e5dc}
+      .kimz-fresh-panel h2,.kimz-request-panel h2{font:600 clamp(25px,3vw,36px) Georgia,serif;color:#173d30;margin:7px 0}
+      .kimz-fresh-panel p,.kimz-request-panel>div p{font-size:12px;color:#778278}
+      .kimz-fresh-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+      .kimz-fresh-item{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #e8e9e2;background:#fbfaf6;padding:9px;min-width:0;cursor:pointer}
+      .kimz-fresh-item img{width:66px;height:58px;object-fit:cover;background:#e8ece6}
+      .kimz-fresh-item span{min-width:0}.kimz-fresh-item strong,.kimz-fresh-item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kimz-fresh-item strong{font-size:12px;color:#173d30}.kimz-fresh-item small{font-size:10px;color:#967b4e;font-weight:800;margin-top:5px}
+      .kimz-request-panel{display:grid;grid-template-columns:1fr 1.15fr;gap:30px;background:#123c2f;color:#fff}
+      .kimz-request-panel h2{color:#fff}.kimz-request-panel>div p{color:#d5e0d7;max-width:380px;line-height:1.7}
+      .kimz-request-form{display:grid;gap:11px}.kimz-request-form label{display:grid;gap:5px;color:#e9eee9;font-size:10px;font-weight:800;letter-spacing:.4px}
+      .kimz-request-form input,.kimz-request-form select,.kimz-request-form textarea{width:100%;padding:11px;border:1px solid #ffffff38;background:#fff;color:#173d30;font:inherit;font-size:12px;min-width:0}
+      .kimz-request-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kimz-request-form button{border:0;background:#d2b777;color:#173d30;padding:13px 16px;font-weight:800;font-size:11px}.kimz-request-form button:disabled{opacity:.6}.kimz-request-form #kimzRequestStatus{min-height:18px;color:#f3dfad;font-size:11px}
+      @media(max-width:760px){#kimzMarketplaceExtras{padding-left:5%;padding-right:5%}.kimz-fresh-list{grid-template-columns:repeat(2,minmax(0,1fr))}.kimz-request-panel{grid-template-columns:1fr;padding:20px}}
+      @media(max-width:460px){.kimz-fresh-list{grid-template-columns:1fr}.kimz-fresh-panel{padding:19px}}
+    `;
+    document.head.appendChild(extrasStyle);
+
+    injectMarketplaceExtras();
     injectDiscoveryTools();
     ensureQuickView();
     search?.addEventListener("input", applyFilters);

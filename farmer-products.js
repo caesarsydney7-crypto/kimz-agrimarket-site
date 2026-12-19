@@ -9,6 +9,17 @@
   let approved = false;
   let products = [];
   let categories = [];
+  const PRODUCT_CATALOGUE = [
+    ['Fresh Produce','Matooke'],['Fresh Produce','Cooking bananas'],['Fresh Produce','Sweet potatoes'],['Fresh Produce','Irish potatoes'],['Fresh Produce','Cassava'],['Fresh Produce','Yams'],['Fresh Produce','Arrowroots'],['Fresh Produce','Pumpkin'],['Fresh Produce','Butternut squash'],['Fresh Produce','Carrots'],['Fresh Produce','Cabbage'],['Fresh Produce','Spinach'],['Fresh Produce','Sukuma wiki'],['Fresh Produce','Dodo (amaranth leaves)'],['Fresh Produce','Nakatti'],['Fresh Produce','Eggplant (brinjal)'],['Fresh Produce','Tomatoes'],['Fresh Produce','Onions'],['Fresh Produce','Garlic'],['Fresh Produce','Green pepper'],['Fresh Produce','Hot pepper'],['Fresh Produce','Cucumber'],['Fresh Produce','Okra'],['Fresh Produce','Green beans'],['Fresh Produce','Peas'],['Fresh Produce','Lettuce'],['Fresh Produce','Mushrooms'],['Fresh Produce','Ginger'],['Fresh Produce','Turmeric'],['Fresh Produce','Sugarcane'],
+    ['Grains & Cereals','Maize grain'],['Grains & Cereals','Maize flour'],['Grains & Cereals','Beans'],['Grains & Cereals','Soybeans'],['Grains & Cereals','Groundnuts'],['Grains & Cereals','Rice'],['Grains & Cereals','Millet'],['Grains & Cereals','Sorghum'],['Grains & Cereals','Wheat'],['Grains & Cereals','Cowpeas'],['Grains & Cereals','Pigeon peas'],['Grains & Cereals','Green grams'],['Grains & Cereals','Sesame (simsim)'],['Grains & Cereals','Sunflower seed'],['Grains & Cereals','Cowpea grain'],['Grains & Cereals','Popcorn'],
+    ['Fruits','Avocado'],['Fruits','Mangoes'],['Fruits','Pineapples'],['Fruits','Jackfruit'],['Fruits','Papaya (pawpaw)'],['Fruits','Watermelon'],['Fruits','Passion fruits'],['Fruits','Oranges'],['Fruits','Lemons'],['Fruits','Limes'],['Fruits','Bananas'],['Fruits','Apple bananas'],['Fruits','Guavas'],['Fruits','Tree tomatoes'],['Fruits','African eggplant fruit'],['Fruits','Coconuts'],['Fruits','Strawberries'],['Fruits','Grapes'],
+    ['Livestock','Live cattle'],['Livestock','Beef'],['Livestock','Goats'],['Livestock','Goat meat'],['Livestock','Sheep'],['Livestock','Mutton'],['Livestock','Pigs'],['Livestock','Pork'],['Livestock','Rabbits'],['Livestock','Hides and skins'],
+    ['Fish & Seafood','Nile tilapia'],['Fish & Seafood','Nile perch'],['Fish & Seafood','Catfish (mudfish)'],['Fish & Seafood','Silver fish (mukene)'],['Fish & Seafood','Smoked fish'],['Fish & Seafood','Dried fish'],['Fish & Seafood','Fish fingerlings'],['Fish & Seafood','Fresh fish fillets'],
+    ['Dairy & Eggs','Fresh milk'],['Dairy & Eggs','Pasteurised milk'],['Dairy & Eggs','Sour milk'],['Dairy & Eggs','Yoghurt'],['Dairy & Eggs','Ghee'],['Dairy & Eggs','Butter'],['Dairy & Eggs','Cheese'],['Dairy & Eggs','Chicken eggs'],['Dairy & Eggs','Duck eggs'],
+    ['Poultry','Broiler chickens'],['Poultry','Local chickens'],['Poultry','Layers'],['Poultry','Chicken meat'],['Poultry','Day-old chicks'],['Poultry','Turkey'],['Poultry','Ducks'],['Poultry','Geese'],['Poultry','Guinea fowl'],['Poultry','Quail'],['Poultry','Chicken manure'],
+    ['Farm Inputs','Maize seeds'],['Farm Inputs','Bean seeds'],['Farm Inputs','Vegetable seeds'],['Farm Inputs','Fruit seedlings'],['Farm Inputs','Coffee seedlings'],['Farm Inputs','Fertiliser'],['Farm Inputs','Compost manure'],['Farm Inputs','Animal feeds'],['Farm Inputs','Poultry feeds'],['Farm Inputs','Fish feeds'],['Farm Inputs','Farm tools'],['Farm Inputs','Irrigation equipment'],['Farm Inputs','Seedlings and planting materials'],
+    ['Processed Foods','Dried beans'],['Processed Foods','Dried maize'],['Processed Foods','Groundnut paste'],['Processed Foods','Roasted groundnuts'],['Processed Foods','Dried fruit'],['Processed Foods','Fruit juice'],['Processed Foods','Coffee beans'],['Processed Foods','Roasted coffee'],['Processed Foods','Tea leaves'],['Processed Foods','Honey'],['Processed Foods','Cassava flour'],['Processed Foods','Millet flour'],['Processed Foods','Sorghum flour'],['Processed Foods','Chilli sauce'],['Processed Foods','Dried vegetables']
+  ];
   const categoryType = (slug) => {
     if (/livestock/.test(slug)) return 'livestock';
     if (/fish/.test(slug)) return 'fish';
@@ -251,6 +262,24 @@
     if (catError) notice('Product categories could not be loaded: ' + catError.message);
     if (productError) notice('Your product list could not be loaded: ' + productError.message);
     categories = cats || []; products = rows || [];
+    const catalogueList = $('kimzProductCatalogue');
+    if (catalogueList) {
+      catalogueList.replaceChildren();
+      PRODUCT_CATALOGUE.forEach(([group, name]) => {
+        const option = document.createElement('option');
+        option.value = name;
+        option.label = group;
+        catalogueList.appendChild(option);
+      });
+    }
+    const productNameInput = $('newProductName');
+    productNameInput?.addEventListener('change', () => {
+      const chosen = PRODUCT_CATALOGUE.find(([, name]) => name.toLowerCase() === productNameInput.value.trim().toLowerCase());
+      if (!chosen) return;
+      const categoryName = chosen[0] === 'Fruits' ? 'Fresh Produce' : chosen[0];
+      const category = categories.find(c => c.name.toLowerCase() === categoryName.toLowerCase());
+      if (category && $('newProductCategory')) $('newProductCategory').value = category.id;
+    });
     const select = $('newProductCategory');
     if (select && categories.length) {
       select.replaceChildren();

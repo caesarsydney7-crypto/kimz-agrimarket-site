@@ -11,6 +11,7 @@
     let products = [];
     let groupBuyProgress = {};
     let farmerRatings = {};
+    let qualityBadges = {};
     const savedKey = "kimz_saved_products_v1";
     const compareKey = "kimz_compare_products_v1";
     let savedIds = readIds(savedKey);
@@ -411,6 +412,13 @@
                 element("div", "kimz-product-meta", stockLabel + (minimum > 0 ? " · Minimum order " + new Intl.NumberFormat("en-UG").format(minimum) + " " + product.unit : ""))
             );
             const farmerLine = info.querySelector(".product-farmer");
+            const quality = qualityBadges[String(product.id)];
+            if (quality) {
+                const badge = element("span", "kimz-quality-badge", "✦ KIMZ QUALITY REVIEWED · GRADE " + quality.quality_grade);
+                badge.title = "An authorised KIMZ administrator recorded a quality inspection. This is not a government, laboratory or third-party certification.";
+                badge.style.cssText = "display:inline-flex;width:max-content;max-width:100%;margin:7px 0 2px;padding:6px 9px;border:1px solid #d8e7d9;border-radius:20px;background:#edf5ee;color:#24633d;font-size:9px;font-weight:850;letter-spacing:.35px";
+                info.insertBefore(badge, info.querySelector(".product-description"));
+            }
             const rating = farmerRatings[String(product.farmer_id)];
             if (rating && Number(rating.review_count) > 0) farmerLine.textContent += " · ★ " + Number(rating.average_rating).toFixed(1) + " (" + rating.review_count + " reviews)";
             else farmerLine.textContent += " · New to KIMZ";
@@ -520,6 +528,8 @@
             return;
         }
 
+        const { data: qualityData } = await client.rpc("get_kimz_public_quality_badges");
+        qualityBadges = Object.fromEntries((qualityData || []).map(item => [String(item.product_id), item]));
         await Promise.all([loadGroupBuyProgress(), loadFarmerRatings()]);
         products = await Promise.all((data || []).map(async product => {
             const firstImage = (product.images || []).sort((a,b) => a.sort_order-b.sort_order)[0];

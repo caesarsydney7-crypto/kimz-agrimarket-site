@@ -162,11 +162,11 @@
     function ensureQuickView() {
         if (document.getElementById("kimzQuickView")) return;
         const style = document.createElement("style");
-        style.textContent = ".kimz-quick-view{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:16px;background:#071b14bb}.kimz-quick-view.open{display:flex}.kimz-quick-dialog{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(850px,100%);max-height:88vh;overflow:auto;background:#fff;color:#173d30}.kimz-quick-dialog img{width:100%;height:100%;min-height:340px;object-fit:cover}.kimz-quick-info{padding:32px;display:flex;flex-direction:column;align-items:flex-start}.kimz-quick-info small{font-size:9px;letter-spacing:2px;font-weight:800;color:#b99a62}.kimz-quick-info h2{font:600 30px Georgia,serif;margin:12px 0}.kimz-quick-price{font-size:21px;font-weight:850;margin:5px 0 15px}.kimz-quick-info p{font-size:13px;line-height:1.8;color:#69756d;margin:0 0 12px}.kimz-quick-facts{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 20px}.kimz-quick-facts div{padding:10px;background:#f4f5f0}.kimz-quick-facts span{display:block;font-size:9px;color:#89938b;text-transform:uppercase}.kimz-quick-facts strong{font-size:12px}.kimz-quick-buy{border:0;background:#173d30;color:#fff;padding:14px 20px;font-weight:800;width:100%}.kimz-quick-buy:disabled{opacity:.5}.kimz-quick-close{position:absolute;right:12px;top:12px;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:#fff;color:#173d30;font-size:25px}@media(max-width:620px){.kimz-quick-dialog{grid-template-columns:1fr;max-height:92vh}.kimz-quick-dialog img{height:210px;min-height:210px}.kimz-quick-info{padding:22px}.kimz-quick-info h2{font-size:25px}}";
+        style.textContent = ".kimz-quick-view{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:16px;background:#071b14bb}.kimz-quick-view.open{display:flex}.kimz-quick-dialog{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(850px,100%);max-height:88vh;overflow:auto;background:#fff;color:#173d30}.kimz-quick-dialog img{width:100%;height:100%;min-height:340px;object-fit:cover}.kimz-quick-info{padding:32px;display:flex;flex-direction:column;align-items:flex-start}.kimz-quick-info small{font-size:9px;letter-spacing:2px;font-weight:800;color:#b99a62}.kimz-quick-info h2{font:600 30px Georgia,serif;margin:12px 0}.kimz-quick-price{font-size:21px;font-weight:850;margin:5px 0 15px}.kimz-quick-info p{font-size:13px;line-height:1.8;color:#69756d;margin:0 0 12px}.kimz-quick-facts{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 20px}.kimz-quick-facts div{padding:10px;background:#f4f5f0}.kimz-quick-facts span{display:block;font-size:9px;color:#89938b;text-transform:uppercase}.kimz-quick-facts strong{font-size:12px}.kimz-quick-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:9px;width:100%;margin-top:8px}.kimz-quick-share{border:1px solid #173d30;background:#fff;color:#173d30;padding:14px 12px;font-weight:800;cursor:pointer}.kimz-quick-buy{border:0;background:#173d30;color:#fff;padding:14px 20px;font-weight:800;width:100%}.kimz-quick-buy:disabled{opacity:.5}.kimz-quick-close{position:absolute;right:12px;top:12px;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:#fff;color:#173d30;font-size:25px}@media(max-width:620px){.kimz-quick-dialog{grid-template-columns:1fr;max-height:92vh}.kimz-quick-dialog img{height:210px;min-height:210px}.kimz-quick-info{padding:22px}.kimz-quick-info h2{font-size:25px}}";
         document.head.appendChild(style);
         const modal = element("div", "kimz-quick-view");
         modal.id = "kimzQuickView";
-        modal.innerHTML = '<section class="kimz-quick-dialog" role="dialog" aria-modal="true" aria-labelledby="kimzQuickTitle"><button class="kimz-quick-close" type="button" aria-label="Close">×</button><img id="kimzQuickImage" alt=""><div class="kimz-quick-info"><small id="kimzQuickCategory"></small><h2 id="kimzQuickTitle"></h2><div class="kimz-quick-price" id="kimzQuickPrice"></div><p id="kimzQuickDescription"></p><p id="kimzQuickFarmer"></p><div class="kimz-quick-facts" id="kimzQuickFacts"></div><button class="kimz-quick-buy" id="kimzQuickBuy" type="button">Add to cart</button></div></section>';
+        modal.innerHTML = '<section class="kimz-quick-dialog" role="dialog" aria-modal="true" aria-labelledby="kimzQuickTitle"><button class="kimz-quick-close" type="button" aria-label="Close">×</button><img id="kimzQuickImage" alt=""><div class="kimz-quick-info"><small id="kimzQuickCategory"></small><h2 id="kimzQuickTitle"></h2><div class="kimz-quick-price" id="kimzQuickPrice"></div><p id="kimzQuickDescription"></p><p id="kimzQuickFarmer"></p><div class="kimz-quick-facts" id="kimzQuickFacts"></div><div class="kimz-quick-actions"><button class="kimz-quick-share" id="kimzQuickShare" type="button">↗ Share product</button><button class="kimz-quick-buy" id="kimzQuickBuy" type="button">Add to cart</button></div></div></section>';
         document.body.appendChild(modal);
         modal.addEventListener("click", event => { if (event.target === modal || event.target.closest(".kimz-quick-close")) modal.classList.remove("open"); });
         document.addEventListener("keydown", event => { if (event.key === "Escape") modal.classList.remove("open"); });
@@ -204,6 +204,21 @@
         });
     }
 
+    async function shareProduct(product) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("product", String(product.id));
+        const shareData = { title: product.name + " | KIMZ Agrimarket", text: "See " + product.name + " on KIMZ Agrimarket — " + money(product.price) + " per " + product.unit + ".", url: url.toString() };
+        try {
+            if (navigator.share) await navigator.share(shareData);
+            else if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(shareData.url);
+                window.alert("Product link copied. You can now share it.");
+            } else window.prompt("Copy this product link:", shareData.url);
+        } catch (error) {
+            if (error?.name !== "AbortError") window.prompt("Copy this product link:", shareData.url);
+        }
+    }
+
     function openQuickView(product, imageUrl) {
         rememberViewed(product);
         ensureQuickView();
@@ -224,7 +239,7 @@
             item.append(element("span","",label),element("strong","",value));
             facts.appendChild(item);
         });
-        const buy = document.getElementById("kimzQuickBuy");
+        document.getElementById("kimzQuickShare").onclick = () => shareProduct(product);\n        const buy = document.getElementById("kimzQuickBuy");
         buy.disabled = stock <= 0 || (minimum > 0 && stock < minimum);
         buy.textContent = buy.disabled ? "Currently unavailable" : "Add to cart";
         buy.onclick = () => {

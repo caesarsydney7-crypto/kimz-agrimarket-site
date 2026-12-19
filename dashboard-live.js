@@ -76,7 +76,63 @@
     if(ie) showError('Some farmer order records could not be loaded: '+ie.message);
     if(fp?.verification_status!=='approved') showError('Your farmer account is '+statusText(fp?.verification_status||'pending')+'. Product selling is unavailable until KIMZ approves your verification.');
     if (window.initKimzFarmerProducts) await window.initKimzFarmerProducts(user, fp);
+    await initKimzTraceability(user, fp, list);
   }
+
+  async function initKimzTraceability(user, fp, products){
+    if(!document.getElementById('kimzBatchForm')) return;
+    const form=$('kimzBatchForm'), status=$('kimzBatchStatus'), list=$('kimzBatchList');
+    const productInput=$('kimzBatchProduct'), datalist=$('kimzBatchProducts');
+    (products||[]).forEach(p=>{const o=document.createElement('option');o.value=p.name;datalist.appendChild(o);});
+    if(fp?.district&&!$('kimzBatchDistrict').value)$('kimzBatchDistrict').value=fp.district;
+    const regionMap={Central:'Central',Eastern:'Eastern',Northern:'Northern',Western:'Western'};
+    if(fp?.region&&regionMap[fp.region])$('kimzBatchRegion').value=regionMap[fp.region];
+    const qrUrl=token=>location.origin+'/trace.html?batch='+encodeURIComponent(token);
+    const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    async function load(){
+      list.replaceChildren();
+      const {data,error}=await sb.from('produce_batches').select('id,public_token,product_name,batch_reference,quantity,unit,harvest_date,district,region,quality_grade,status,created_at').eq('farmer_id',user.id).order('created_at',{ascending:false});
+      if(error){list.textContent='Could not load traceability records: '+error.message;return;}
+      if(!data?.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No produce batches registered yet. Create your first batch passport above.';list.appendChild(empty);return;}
+      data.forEach(batch=>{
+        const card=document.createElement('article');card.className='product-card';
+        const link=qrUrl(batch.public_token);
+        const qr='https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data='+encodeURIComponent(link);
+        card.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><span class="pill green">TRACEABLE BATCH</span><span class="muted" style="font-size:9px">'+escapeHtml(batch.batch_reference)+'</span></div><h3 style="margin-top:12px">'+escapeHtml(batch.product_name)+'</h3><p>'+escapeHtml(batch.quantity)+' '+escapeHtml(batch.unit)+' · '+escapeHtml(batch.district)+(batch.region?' · '+escapeHtml(batch.region):'')+'</p><p>Harvest: '+escapeHtml(batch.harvest_date||'Not recorded')+' · '+escapeHtml(batch.quality_grade)+'</p><div style="display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin:12px 0"><img src="'+qr+'" alt="QR code for '+escapeHtml(batch.batch_reference)+'" width="112" height="112" loading="lazy" style="border:1px solid #e5e9e3;padding:5px;background:white"><div style="min-width:0;flex:1"><small class="muted">PUBLIC BATCH PASSPORT</small><p style="overflow-wrap:anywhere;font-size:10px">'+escapeHtml(link)+'</p><button type="button" class="secondary" data-copy="'+escapeHtml(link)+'">Copy trace link</button></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="primary" data-event="'+batch.id+'">Add journey update</button><a class="secondary" style="display:inline-block" href="'+escapeHtml(link)+'" target="_blank" rel="noopener">View passport ↗</a></div>';
+        card.querySelector('[data-copy]').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(link);e.target.textContent='Copied ✓';}catch(_){window.prompt('Copy this traceability link',link);}});
+        card.querySelector('[data-event]').addEventListener('click',async()=>{
+          const types=[['quality_checked','Quality checked'],['packed','Packed'],['collected','Collected'],['dispatched','Dispatched'],['delivered','Delivered'],['note','General update']];
+          const choice=window.prompt('Choose update type: '+types.map((t,i)=>(i+1)+'. '+t[1]).join(' | '),'1');
+          if(choice===null)return;const selected=types[Number(choice)-1];if(!selected){window.alert('Choose a number from 1 to '+types.length+'.');return;}
+          const description=window.prompt('Describe this '+selected[1].toLowerCase()+' update:');if(!description||description.trim().length<3)return;
+          const location=window.prompt('Location (optional):')||null;
+          const {error:insertError}=await sb.from('produce_batch_events').insert({batch_id:batch.id,event_type:selected[0],description:description.trim(),location:location?.trim()||null,created_by:user.id});
+          if(insertError){window.alert('Update could not be saved: '+insertError.message);return;}
+          window.alert('Journey update added to the batch passport.');window.open(link,'_blank','noopener');
+        });
+        list.appendChild(card);
+      });
+    }
+    if(!form.dataset.bound){
+      form.dataset.bound='true';
+      form.addEventListener('submit',async e=>{
+        e.preventDefault();const button=$('kimzBatchSubmit');button.disabled=true;button.textContent='Creating secure batch…';status.textContent='';
+        try{
+          if(fp?.verification_status!=='approved')throw new Error('Only KIMZ-approved farmer accounts can create public batch passports.');
+          const productName=productInput.value.trim(), product=(products||[]).find(p=>p.name.toLowerCase()===productName.toLowerCase());
+          const payload={farmer_id:user.id,product_id:product?.id||null,product_name:productName,batch_reference:$('kimzBatchReference').value.trim(),quantity:Number($('kimzBatchQuantity').value),unit:$('kimzBatchUnit').value,harvest_date:$('kimzBatchHarvest').value||null,district:$('kimzBatchDistrict').value.trim(),region:$('kimzBatchRegion').value,quality_grade:$('kimzBatchGrade').value,notes:$('kimzBatchNotes').value.trim()||null};
+          const {data,error}=await sb.from('produce_batches').insert(payload).select('id,public_token,harvest_date').single();
+          if(error)throw error;
+          if(data.harvest_date)await sb.from('produce_batch_events').insert({batch_id:data.id,event_type:'harvested',description:'Harvest date recorded by the farmer.',event_at:data.harvest_date+'T12:00:00',created_by:user.id});
+          form.reset();status.textContent='Batch passport created. Its QR code is ready below.';await load();
+        }catch(error){status.textContent=error.message||'Could not create batch passport.';}
+        finally{button.disabled=false;button.textContent='Create batch passport & QR ↗';}
+      });
+      $('kimzBatchRefresh').addEventListener('click',load);
+    }
+    await load();
+  }
+
   async function customer(user,profile){
     const accountName=profile.display_name||user.email?.split('@')[0]||'Customer';
     set('customerAccountName',accountName);

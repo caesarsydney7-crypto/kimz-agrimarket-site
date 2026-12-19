@@ -17,6 +17,7 @@ style.textContent='\
 #kimzSupportInbox input{box-sizing:border-box;width:100%;border:0;border-radius:9px;background:#f1f4f2;padding:11px;font-size:12px;outline:none}\
 #kimzSupportInbox button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid #edf0ed;background:white;padding:12px;cursor:pointer;color:#26372d}\
 #kimzSupportInbox button.active{background:#eaf2ec}\
+.kimz-unread-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:12px;background:#16a34a;color:#fff;font-size:10px;font-weight:800;line-height:18px}\
 .kimz-chat-avatar{width:39px;height:39px;flex:0 0 39px;border-radius:50%;display:grid;place-items:center;background:#dcebe0;color:#174832;font-weight:800;font-size:13px}\
 .kimz-inbox-copy{min-width:0;flex:1}.kimz-inbox-name{font-size:13px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kimz-inbox-preview{display:block;margin-top:4px;font-size:11px;color:#748078;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kimz-inbox-time{font-size:9px;color:#89948d;white-space:nowrap}\
 #kimzSupportChat{display:flex;flex:1;min-width:0;flex-direction:column}\
@@ -77,8 +78,8 @@ async function loadConversations(){
  ]);
  if(profiles.error){status('Could not load contact names: '+profiles.error.message);return;}
  const pmap=new Map((profiles.data||[]).map(p=>[p.id,p]));
- const mmap=new Map();(messages.data||[]).forEach(m=>{if(!mmap.has(m.conversation_id))mmap.set(m.conversation_id,m);});
- conversations=conversations.map(c=>{const p=pmap.get(c.customer_id)||{};const m=mmap.get(c.id);return {...c,personName:p.display_name||'KIMZ User',personRole:p.role==='farmer'?'Farmer':p.role==='customer'?'Customer':(p.role||'User'),lastMessage:m?.message||'No messages yet',lastAt:m?.created_at||c.updated_at};}).sort((a,b)=>new Date(b.lastAt)-new Date(a.lastAt));
+ const mmap=new Map(),unreadMap=new Map();(messages.data||[]).forEach(m=>{if(!mmap.has(m.conversation_id))mmap.set(m.conversation_id,m);if(role==='admin'&&m.sender_id!==user.id&&!m.read_at)unreadMap.set(m.conversation_id,(unreadMap.get(m.conversation_id)||0)+1);});
+ conversations=conversations.map(c=>{const p=pmap.get(c.customer_id)||{};const m=mmap.get(c.id);return {...c,personName:p.display_name||'KIMZ User',personRole:p.role==='farmer'?'Farmer':p.role==='customer'?'Customer':(p.role||'User'),lastMessage:m?.message||'No messages yet',lastAt:m?.created_at||c.updated_at,unreadCount:unreadMap.get(c.id)||0};}).sort((a,b)=>new Date(b.lastAt)-new Date(a.lastAt));
  if(role!=='admin'&&!activeId)activeId=conversations[0].id;
  if(activeId&&!conversations.some(c=>c.id===activeId))activeId=conversations[0].id;
  await drawInbox();

@@ -147,6 +147,49 @@
         return "UGX " + new Intl.NumberFormat("en-UG").format(Number(value) || 0);
     }
 
+    function ensureQuickView() {
+        if (document.getElementById("kimzQuickView")) return;
+        const style = document.createElement("style");
+        style.textContent = ".kimz-quick-view{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:16px;background:#071b14bb}.kimz-quick-view.open{display:flex}.kimz-quick-dialog{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(850px,100%);max-height:88vh;overflow:auto;background:#fff;color:#173d30}.kimz-quick-dialog img{width:100%;height:100%;min-height:340px;object-fit:cover}.kimz-quick-info{padding:32px;display:flex;flex-direction:column;align-items:flex-start}.kimz-quick-info small{font-size:9px;letter-spacing:2px;font-weight:800;color:#b99a62}.kimz-quick-info h2{font:600 30px Georgia,serif;margin:12px 0}.kimz-quick-price{font-size:21px;font-weight:850;margin:5px 0 15px}.kimz-quick-info p{font-size:13px;line-height:1.8;color:#69756d;margin:0 0 12px}.kimz-quick-facts{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 20px}.kimz-quick-facts div{padding:10px;background:#f4f5f0}.kimz-quick-facts span{display:block;font-size:9px;color:#89938b;text-transform:uppercase}.kimz-quick-facts strong{font-size:12px}.kimz-quick-buy{border:0;background:#173d30;color:#fff;padding:14px 20px;font-weight:800;width:100%}.kimz-quick-buy:disabled{opacity:.5}.kimz-quick-close{position:absolute;right:12px;top:12px;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:#fff;color:#173d30;font-size:25px}@media(max-width:620px){.kimz-quick-dialog{grid-template-columns:1fr;max-height:92vh}.kimz-quick-dialog img{height:210px;min-height:210px}.kimz-quick-info{padding:22px}.kimz-quick-info h2{font-size:25px}}";
+        document.head.appendChild(style);
+        const modal = element("div", "kimz-quick-view");
+        modal.id = "kimzQuickView";
+        modal.innerHTML = '<section class="kimz-quick-dialog" role="dialog" aria-modal="true" aria-labelledby="kimzQuickTitle"><button class="kimz-quick-close" type="button" aria-label="Close">×</button><img id="kimzQuickImage" alt=""><div class="kimz-quick-info"><small id="kimzQuickCategory"></small><h2 id="kimzQuickTitle"></h2><div class="kimz-quick-price" id="kimzQuickPrice"></div><p id="kimzQuickDescription"></p><p id="kimzQuickFarmer"></p><div class="kimz-quick-facts" id="kimzQuickFacts"></div><button class="kimz-quick-buy" id="kimzQuickBuy" type="button">Add to cart</button></div></section>';
+        document.body.appendChild(modal);
+        modal.addEventListener("click", event => { if (event.target === modal || event.target.closest(".kimz-quick-close")) modal.classList.remove("open"); });
+        document.addEventListener("keydown", event => { if (event.key === "Escape") modal.classList.remove("open"); });
+    }
+    function openQuickView(product, imageUrl) {
+        ensureQuickView();
+        const modal = document.getElementById("kimzQuickView");
+        const stock = Math.max(0, Number(product.stock_quantity) || 0);
+        const minimum = Math.max(0, Number(product.minimum_order_quantity) || 0);
+        document.getElementById("kimzQuickImage").src = imageUrl;
+        document.getElementById("kimzQuickImage").alt = product.name;
+        document.getElementById("kimzQuickCategory").textContent = (product.category?.name || "KIMZ MARKETPLACE").toUpperCase();
+        document.getElementById("kimzQuickTitle").textContent = product.name;
+        document.getElementById("kimzQuickPrice").textContent = money(product.price) + " / " + product.unit;
+        document.getElementById("kimzQuickDescription").textContent = product.description || "Quality agricultural produce listed by a KIMZ farmer.";
+        document.getElementById("kimzQuickFarmer").textContent = "Farmer: " + (product.farmer?.farm_name || "KIMZ farmer");
+        const facts = document.getElementById("kimzQuickFacts");
+        facts.replaceChildren();
+        [["Available stock",new Intl.NumberFormat("en-UG").format(stock)+" "+product.unit],["Minimum order",new Intl.NumberFormat("en-UG").format(minimum)+" "+product.unit],["District",product.district||product.farmer?.district||"Not specified"],["Region",product.region||product.farmer?.region||"Not specified"]].forEach(([label,value]) => {
+            const item = element("div");
+            item.append(element("span","",label),element("strong","",value));
+            facts.appendChild(item);
+        });
+        const buy = document.getElementById("kimzQuickBuy");
+        buy.disabled = stock <= 0 || (minimum > 0 && stock < minimum);
+        buy.textContent = buy.disabled ? "Currently unavailable" : "Add to cart";
+        buy.onclick = () => {
+            if (typeof window.addToCart === "function" && !buy.disabled) {
+                window.addToCart({id:product.id,name:product.name,price:Number(product.price),unit:product.unit,minimum_order_quantity:minimum,available_stock:stock});
+                modal.classList.remove("open");
+            }
+        };
+        modal.classList.add("open");
+    }
+
     function render(items) {
         list.replaceChildren();
         if (!items.length) {
@@ -193,6 +236,8 @@
             image.alt = product.name;
             image.loading = "lazy";
             imageWrap.append(image, element("span", "product-status", (product.category?.name || "AGRICULTURE").toUpperCase()), actions);
+            image.style.cursor = "pointer";
+            image.addEventListener("click", () => openQuickView(product, image.src));
 
             const info = element("div", "market-info");
             const farmerName = product.farmer?.farm_name || "Verified KIMZ farmer";
@@ -227,7 +272,10 @@
                 if (add.disabled) return;
                 if (typeof window.addToCart === "function") window.addToCart({ id: product.id, name: product.name, price: Number(product.price), unit: product.unit, minimum_order_quantity: minimum, available_stock: stock });
             });
-            purchase.append(price, add);
+            const quick = element("button", "kimz-quick-button", "Quick view");
+            quick.type = "button";
+            quick.addEventListener("click", () => openQuickView(product, image.src));
+            purchase.append(price, quick, add);
             info.appendChild(purchase);
             card.append(imageWrap, info);
             list.appendChild(card);
@@ -303,6 +351,7 @@
     }
 
     injectDiscoveryTools();
+    ensureQuickView();
     search?.addEventListener("input", applyFilters);
     categorySelect?.addEventListener("change", applyFilters);
     document.getElementById("productSort")?.addEventListener("change", applyFilters);

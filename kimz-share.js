@@ -1,0 +1,27 @@
+(function () {
+"use strict";
+if(document.getElementById("kimzShareLauncher"))return;
+const pageUrl=location.href.split("#")[0];
+const shareText="Discover KIMZ Agrimarket — Uganda's connected agricultural marketplace. Explore products and connect with farmers.";
+const url=encodeURIComponent(pageUrl);
+const style=document.createElement("style");
+style.textContent=`#kimzShareLauncher{position:fixed;right:20px;bottom:22px;z-index:10050;border:0;border-radius:999px;background:#b99a62;color:#102b22;padding:13px 18px;font:800 12px Manrope,Arial,sans-serif;box-shadow:0 8px 28px #0003;display:flex;align-items:center;gap:9px;cursor:pointer}#kimzShareLauncher span{font-size:17px}#kimzSharePanel{position:fixed;right:20px;bottom:82px;z-index:10051;width:min(330px,calc(100vw - 28px));padding:20px;background:#fbfaf6;color:#173d30;border:1px solid #e7e5dc;box-shadow:0 18px 55px #0003;display:none}#kimzSharePanel.open{display:block}#kimzSharePanel h3{font:600 22px Georgia,serif;margin:0 0 5px}#kimzSharePanel p{font-size:11px;color:#68766c;margin:0 0 15px;line-height:1.6}.kimz-share-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}.kimz-share-options button{min-height:44px;border:1px solid #dce3da;background:#fff;color:#173d30;font-size:11px;font-weight:800;padding:10px;cursor:pointer}.kimz-share-options button:hover{background:#edf2eb}.kimz-share-options .kimz-share-primary{background:#173d30;color:#fff;border-color:#173d30}#kimzShareClose{float:right;border:0;background:transparent;color:#173d30;font-size:23px;cursor:pointer}#kimzShareStatus{min-height:17px;margin:12px 0 0;color:#376849;font-size:10px;font-weight:700}@media(max-width:480px){#kimzShareLauncher{right:12px;bottom:14px;padding:12px 15px}#kimzSharePanel{right:12px;bottom:70px}}`;
+document.head.appendChild(style);
+const launcher=document.createElement("button");launcher.id="kimzShareLauncher";launcher.type="button";launcher.setAttribute("aria-expanded","false");launcher.setAttribute("aria-controls","kimzSharePanel");launcher.innerHTML='<span aria-hidden="true">↗</span> Share KIMZ';
+const panel=document.createElement("section");panel.id="kimzSharePanel";panel.setAttribute("aria-label","Share KIMZ Agrimarket");panel.innerHTML='<button id="kimzShareClose" type="button" aria-label="Close sharing options">×</button><h3>Spread the word.</h3><p>Invite friends, customers and farmers to discover KIMZ Agrimarket.</p><div class="kimz-share-options"><button class="kimz-share-primary" data-share="native">Share…</button><button data-share="whatsapp">WhatsApp</button><button data-share="instagram">Instagram</button><button data-share="x">X / Twitter</button><button data-share="tiktok">TikTok</button><button data-share="copy">Copy website link</button></div><div id="kimzShareStatus" role="status" aria-live="polite"></div>';
+document.body.append(launcher,panel);
+const close=()=>{panel.classList.remove("open");launcher.setAttribute("aria-expanded","false");};
+launcher.addEventListener("click",()=>{const open=!panel.classList.contains("open");panel.classList.toggle("open",open);launcher.setAttribute("aria-expanded",String(open));});
+panel.querySelector("#kimzShareClose").addEventListener("click",close);
+async function copyLink(){try{await navigator.clipboard.writeText(pageUrl);return true;}catch(_){const field=document.createElement("textarea");field.value=pageUrl;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();let ok=false;try{ok=document.execCommand("copy");}catch(__){}field.remove();return ok;}}
+panel.addEventListener("click",async event=>{
+const button=event.target.closest("[data-share]");if(!button)return;
+const type=button.dataset.share;const status=panel.querySelector("#kimzShareStatus");
+if(type==="native"){if(navigator.share){try{await navigator.share({title:"KIMZ Agrimarket",text:shareText,url:pageUrl});status.textContent="Thanks for sharing KIMZ.";}catch(error){if(error.name!=="AbortError")status.textContent="Sharing is unavailable here. Choose a platform below.";}}else{const ok=await copyLink();status.textContent=ok?"Website link copied. Paste it into your preferred app.":"Copy the website address from your browser.";}return;}
+if(type==="whatsapp"){window.open("https://wa.me/?text="+encodeURIComponent(shareText+" "+pageUrl),"_blank","noopener,noreferrer");return;}
+if(type==="x"){window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText)+"&url="+url,"_blank","noopener,noreferrer");return;}
+if(type==="copy"){const ok=await copyLink();status.textContent=ok?"Website link copied — ready to paste.":"Please copy the website address from your browser.";return;}
+if(type==="instagram"||type==="tiktok"){const platform=type==="instagram"?"Instagram":"TikTok";window.open(type==="instagram"?"https://www.instagram.com/":"https://www.tiktok.com/","_blank","noopener,noreferrer");const ok=await copyLink();status.textContent=ok?"KIMZ link copied. Paste it into your "+(type==="instagram"?"Instagram story, bio or DM.":"TikTok bio, caption or DM."):"Open "+platform+" and copy the website address from your browser.";}
+});
+document.addEventListener("keydown",event=>{if(event.key==="Escape")close();});
+})();

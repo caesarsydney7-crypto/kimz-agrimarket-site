@@ -171,7 +171,7 @@
       sb.from('wallets').select('id,user_id,balance,pending_balance,status').limit(1000),
       sb.from('payment_transactions').select('id,customer_id,order_id,purpose,amount,status,payment_method,created_at').order('created_at',{ascending:false}).limit(1000),
       sb.from('payout_requests').select('id,farmer_id,amount,payout_method,destination_reference,status,created_at').order('created_at',{ascending:false}).limit(500),
-      sb.from('orders').select('id,order_number,status,product_subtotal,commission_amount,farmer_amount,total_amount,created_at').limit(1000),
+      sb.from('orders').select('id,order_number,status,product_subtotal,commission_amount,farmer_amount,total_amount,created_at').order('created_at',{ascending:false}).limit(1000),
       sb.from('refund_requests').select('id,order_id,customer_id,amount,reason,status,created_at').order('created_at',{ascending:false}).limit(500),
       sb.from('deliveries').select('id,order_id,delivery_mode,status,delivery_fee,tracking_code,transporter_id,assigned_at,created_at').order('created_at',{ascending:false}).limit(1000),
       sb.from('transporter_profiles').select('transporter_id,business_name,vehicle_type,vehicle_registration,service_regions,verification_status').order('created_at',{ascending:false}).limit(500),

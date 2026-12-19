@@ -46,7 +46,7 @@
     history.push({role:"user",content:text});add("user",text);input.value="";send.disabled=true;send.textContent="…";
     const typing=document.createElement("div");typing.className="kai-typing";typing.textContent="KIMZ AI is thinking…";messagesEl.appendChild(typing);messagesEl.scrollTop=messagesEl.scrollHeight;
     try{
-      const response=await fetch("/api/kimz-ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-12)})});
+      const response=await fetch("/api/kimz-ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({page:location.pathname.split("/").pop()||"homepage",messages:history.slice(-12)})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.error||"KIMZ AI is temporarily unavailable.");
       history.push({role:"assistant",content:data.answer});add("assistant",data.answer);

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2e"><meta name="description" content="View the KIMZ Agrimarket produce batch passport and its recorded farm-to-buyer journey.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/style.css">
+<title>Produce Passport | KIMZ Agrimarket</title>
+<style>
+:root{--forest:#123b2e;--gold:#c8a45d;--ink:#17251e;--muted:#718077;--line:#e7ece7}
+*{box-sizing:border-box}body{margin:0;background:#f5f7f4;color:var(--ink);font-family:Arial,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:17px 5%;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:900;font-size:22px;color:var(--forest);letter-spacing:-.7px}.brand span{color:var(--gold)}
+header a{font-size:12px;font-weight:700;color:var(--forest)}
+main{max-width:920px;margin:38px auto;padding:0 18px 50px}
+.hero{background:linear-gradient(125deg,#102f25,#28664a);color:#fff;padding:30px;border-radius:18px}
+.hero small{font-size:10px;letter-spacing:2px;color:#e7d09d;font-weight:800}.hero h1{font:600 32px Georgia,serif;margin:12px 0}.hero p{font-size:12px;line-height:1.7;color:#d5e3d8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}
+.card h2{font:600 19px Georgia,serif;color:var(--forest);margin:0 0 15px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fact small{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.7px}.fact strong{display:block;margin-top:5px;font-size:13px;overflow-wrap:anywhere}
+.timeline{list-style:none;margin:0;padding:0}.timeline li{position:relative;padding:0 0 22px 27px;border-left:2px solid #dce8df;margin-left:7px}.timeline li:last-child{border-left-color:transparent;padding-bottom:0}.timeline li:before{content:"";position:absolute;left:-7px;top:1px;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid #fff;box-shadow:0 0 0 1px #d9e2d9}
+.timeline strong{font-size:12px;color:var(--forest)}.timeline p{font-size:11px;color:#536158;line-height:1.6;margin:5px 0}.timeline small{font-size:9px;color:#8a958d}
+.disclaimer{background:#fff8e9;border:1px solid #efdfbb;padding:13px 15px;border-radius:9px;color:#735b2e;font-size:10px;line-height:1.7;margin-top:15px}
+.state{background:#fff;border:1px solid var(--line);border-radius:14px;padding:35px;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:650px){main{margin:20px auto}.hero{padding:23px}.hero h1{font-size:26px}.grid{grid-template-columns:1fr}.facts{gap:12px}}
+</style></head><body>
+<header><a class="brand" href="/">KIMZ<span>.</span></a><a href="/products.html">Explore marketplace ↗</a></header>
+<main>
+<section class="hero"><small>KIMZ AGRIMARKET · DIGITAL PRODUCE PASSPORT</small><h1 id="batchTitle">Loading batch passport…</h1><p id="batchSubtitle">Retrieving the recorded journey for this produce batch.</p></section>
+<div id="passportContent"><div class="state">Loading secure batch record…</div></div>
+<div class="disclaimer">Transparency note: batch details and journey updates are submitted by the farmer or recorded by participating handlers. Unless explicitly stated otherwise, KIMZ has not independently inspected or certified the produce, its quality, harvest date or handling history.</div>
+</main>
+<script src="/supabase-client.js"></script><script src="/traceability-public.js"></script>
+</body></html>

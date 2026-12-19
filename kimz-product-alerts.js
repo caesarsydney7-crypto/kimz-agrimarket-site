@@ -69,7 +69,7 @@
           else { subscription = null; follow.textContent = "Follow for stock alerts"; target.textContent = "Set target price"; status.textContent = "You are no longer following this product."; }
         } else {
           const { data: saved, error: saveError } = await sb.from("product_alert_subscriptions")
-            .upsert({user_id:user.id,product_id:product.id,notify_stock:true},{onConflict:"user_id,product_id"})
+            .upsert({user_id:user.id,product_id:product.id,notify_stock:true,target_price:subscription?.target_price ?? null},{onConflict:"user_id,product_id"})
             .select("id,target_price,notify_stock").single();
           if (saveError) status.textContent = "Could not follow product: " + saveError.message;
           else { subscription = saved; follow.textContent = "✓ Following product"; status.textContent = "You'll receive an in-app alert when availability changes."; }

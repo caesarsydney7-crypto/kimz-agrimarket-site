@@ -218,7 +218,7 @@ tbody tr:last-child td{border-bottom:0}
  <div class="panel" id="productFormPanel" style="display:none;margin-top:18px">
   <h3 style="font-size:15px">Create a product listing</h3>
   <form class="form-grid" id="productForm">
-   <div class="field"><label>Product name</label><input id="newProductName" placeholder="e.g. Fresh maize" required></div>
+   <div class="field full"><label>Choose a product from the KIMZ agricultural catalogue</label><input id="newProductName" list="kimzProductCatalogue" placeholder="Search e.g. matooke, maize, tilapia, coffee…" autocomplete="off" required><datalist id="kimzProductCatalogue"></datalist><small style="display:block;margin-top:6px;color:var(--muted)">Search the catalogue by product name. If your product is not listed, you can enter its name manually and choose the closest category.</small></div>
    <div class="field"><label>Category</label><select id="newProductCategory"><option>Grains & Cereals</option><option>Fresh Produce</option><option>Fruits</option><option>Livestock</option><option>Fish & Seafood</option><option>Dairy</option><option>Poultry</option><option>Seeds & Inputs</option><option>Other</option></select></div>
    <div class="field"><label>Price per unit (UGX)</label><input id="newProductPrice" type="number" min="1" required></div>
    <div class="field"><label>Available quantity</label><input id="newProductStock" type="number" min="0" required></div>

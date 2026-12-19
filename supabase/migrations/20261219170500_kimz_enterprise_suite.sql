@@ -208,3 +208,21 @@ create policy warehouse_locations_update on public.warehouse_locations for updat
 using((select private.is_kimz_admin())) with check((select private.is_kimz_admin()));
 create policy warehouse_locations_delete on public.warehouse_locations for delete to authenticated
 using((select private.is_kimz_admin()));
+
+-- Accepting a bid awards the lot atomically at the database trigger level.
+create or replace function private.finalize_kimz_auction_award()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare a record;
+begin
+ if new.status='accepted' and old.status is distinct from new.status then
+  select status,reserve_price into a from public.auction_listings where id=new.auction_id for update;
+  if not found then raise exception 'Auction not found'; end if;
+  if a.status not in ('live','under_review') then raise exception 'This auction is not available for award'; end if;
+  if a.reserve_price is not null and new.bid_amount<a.reserve_price then raise exception 'Bid does not meet the reserve price'; end if;
+  if exists(select 1 from public.auction_bids b where b.auction_id=new.auction_id and b.id<>new.id and b.status='accepted') then raise exception 'This auction already has an accepted bid'; end if;
+  update public.auction_listings set status='awarded',winning_bid_id=new.id,updated_at=now() where id=new.auction_id;
+ end if;
+ return new;
+end; $$;
+drop trigger if exists finalize_kimz_auction_award on public.auction_bids;
+create trigger finalize_kimz_auction_award before update of status on public.auction_bids for each row execute function private.finalize_kimz_auction_award();

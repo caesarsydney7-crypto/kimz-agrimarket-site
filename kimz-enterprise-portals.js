@@ -21,12 +21,12 @@
  function tabs(){return '<div class="kep-tabs">'+(role==='customer'?'<button data-kep-tab="business">Business Accounts</button>':'')+'<button data-kep-tab="auctions">Produce Auctions</button>'+(role==='customer'?'<button data-kep-tab="disputes">Report a Dispute</button>':'')+'</div>';}
  function shell(){
   const side=$('.sidebar'),main=$('main.main');
-  if(!side||!main||$('#enterprisePortal'))return;
+  if(!side||!main||$('#enterprise'))return;
   const b=document.createElement('button');b.className='nav-item';b.dataset.section='enterprise';
   b.innerHTML='<span class="symbol">✦</span> '+(role==='customer'?'Business & Auctions':'Auctions & Bulk Supply');
   b.addEventListener('click',()=>{if(typeof window.showSection==='function')window.showSection('enterprise');load(role==='customer'?'business':'auctions');});
   const nav=side.querySelector('.nav-label')?.parentElement||side;nav.appendChild(b);
-  const sec=document.createElement('section');sec.id='enterprisePortal';sec.dataset.section='enterprise';sec.className=role==='customer'?'content-section':'section';
+  const sec=document.createElement('section');sec.id='enterprise';sec.dataset.section='enterprise';sec.className=role==='customer'?'content-section':'section';
   sec.innerHTML='<div class="kep-wrap" id="kepRoot">Open your KIMZ enterprise workspace.</div>';main.appendChild(sec);
  }
  async function load(which){

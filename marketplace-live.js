@@ -9,6 +9,132 @@
     const search = document.querySelector(".marketplace-tools input");
     const categorySelect = document.querySelector(".marketplace-tools select");
     let products = [];
+    const savedKey = "kimz_saved_products_v1";
+    const compareKey = "kimz_compare_products_v1";
+    let savedIds = readIds(savedKey);
+    let compareIds = readIds(compareKey);
+    let savedOnly = false;
+
+    function readIds(key) {
+        try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value.map(String) : []; }
+        catch (_) { return []; }
+    }
+    function writeIds(key, values) {
+        try { localStorage.setItem(key, JSON.stringify(values)); } catch (_) {}
+    }
+
+    const style = document.createElement("style");
+    style.id = "kimzDiscoveryStyles";
+    style.textContent = `
+      .kimz-discovery-tools{max-width:1500px;margin:14px auto 0;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#66756b;font-size:12px}
+      .kimz-discovery-tools button{border:1px solid #d8dfd6;background:#fff;color:#173d30;padding:11px 15px;font-weight:750;cursor:pointer}
+      .kimz-discovery-tools button.active{background:#173d30;color:#fff}
+      .kimz-discovery-tools button span{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;border-radius:30px;background:#d2b777;color:#173d30}
+      .kimz-card-actions{position:absolute;right:12px;top:12px;display:flex;gap:7px;z-index:2}
+      .kimz-card-actions button{border:0;padding:9px 11px;background:rgba(255,255,255,.96);color:#173d30;font-size:11px;font-weight:800;box-shadow:0 2px 9px #0002;cursor:pointer}
+      .kimz-card-actions button[aria-pressed=true]{background:#173d30;color:#fff}
+      .kimz-compare-tray{position:fixed;z-index:9900;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;visibility:hidden;display:flex;align-items:center;gap:12px;background:#123c2f;color:#fff;padding:12px 16px;box-shadow:0 12px 35px #0003;transition:.2s;max-width:calc(100% - 24px)}
+      .kimz-compare-tray.visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
+      .kimz-compare-tray button{border:0;padding:9px 12px;background:#d2b777;color:#173d30;font-weight:800;cursor:pointer}
+      .kimz-compare-tray button:disabled{opacity:.45;cursor:not-allowed}
+      .kimz-compare-tray #kimzCompareClear{background:transparent;color:#fff;border:1px solid #ffffff55}
+      .kimz-compare-modal{position:fixed;inset:0;z-index:10020;background:#071b14b8;display:none;align-items:center;justify-content:center;padding:18px}
+      .kimz-compare-modal.open{display:flex}
+      .kimz-compare-dialog{background:#fbfaf6;color:#173d30;width:min(900px,100%);max-height:85vh;overflow:auto;padding:28px;box-shadow:0 25px 80px #0005}
+      .kimz-compare-dialog h2{font-family:Georgia,serif;font-size:30px;margin:0 0 22px}
+      .kimz-compare-close{float:right;border:0;background:transparent;font-size:30px;color:#173d30;cursor:pointer}
+      .kimz-compare-grid{display:grid;grid-template-columns:130px repeat(3,minmax(130px,1fr));gap:0;border-top:1px solid #e1e3da}
+      .kimz-compare-labels,.kimz-compare-column{padding:12px;border-bottom:1px solid #e1e3da}
+      .kimz-compare-labels{font-size:10px;font-weight:800;letter-spacing:1px;color:#9a7b43}
+      .kimz-compare-column h3{font-size:16px;min-height:38px;margin:0 0 14px}
+      .kimz-compare-column p{font-size:12px;line-height:1.5;padding:9px 0;border-top:1px solid #e9e8e1;margin:0}
+      .kimz-compare-column p:before{content:attr(data-label);display:block;color:#8a9189;font-size:9px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px}
+      @media(max-width:620px){.kimz-discovery-tools{align-items:flex-start;flex-direction:column}.kimz-compare-tray{width:calc(100% - 20px);justify-content:space-between;gap:6px;font-size:11px}.kimz-compare-tray button{padding:8px}.kimz-compare-dialog{padding:18px}.kimz-compare-grid{grid-template-columns:95px repeat(3,minmax(115px,1fr));overflow-x:auto}.kimz-compare-labels,.kimz-compare-column{padding:8px}}
+    `;
+    document.head.appendChild(style);
+
+    function injectDiscoveryTools() {
+        if (document.getElementById("kimzDiscoveryTools")) return;
+        const tools = document.querySelector(".marketplace-tools-inner");
+        if (!tools) return;
+        const bar = element("div", "kimz-discovery-tools");
+        bar.id = "kimzDiscoveryTools";
+        bar.innerHTML = '<button type="button" id="kimzSavedFilter" aria-pressed="false">♡ Saved products <span id="kimzSavedCount">0</span></button><span>Save favourites and compare up to 3 products side by side.</span>';
+        tools.parentElement.appendChild(bar);
+        document.getElementById("kimzSavedFilter").addEventListener("click", () => {
+            savedOnly = !savedOnly;
+            document.getElementById("kimzSavedFilter").setAttribute("aria-pressed", String(savedOnly));
+            applyFilters();
+        });
+        const tray = element("div", "kimz-compare-tray");
+        tray.id = "kimzCompareTray";
+        tray.innerHTML = '<span id="kimzCompareLabel">Compare products</span><button type="button" id="kimzCompareOpen">Compare now</button><button type="button" id="kimzCompareClear" aria-label="Clear comparison">Clear</button>';
+        document.body.appendChild(tray);
+        document.getElementById("kimzCompareOpen").addEventListener("click", openComparison);
+        document.getElementById("kimzCompareClear").addEventListener("click", () => { compareIds = []; writeIds(compareKey, compareIds); updateDiscoveryTools(); applyFilters(); });
+        const modal = element("div", "kimz-compare-modal");
+        modal.id = "kimzCompareModal";
+        modal.innerHTML = '<div class="kimz-compare-dialog" role="dialog" aria-modal="true" aria-labelledby="kimzCompareTitle"><button type="button" class="kimz-compare-close" aria-label="Close comparison">×</button><h2 id="kimzCompareTitle">Compare products</h2><div id="kimzCompareContent"></div></div>';
+        document.body.appendChild(modal);
+        modal.addEventListener("click", event => { if (event.target === modal || event.target.closest(".kimz-compare-close")) modal.classList.remove("open"); });
+        updateDiscoveryTools();
+    }
+    function updateDiscoveryTools() {
+        const savedCount = document.getElementById("kimzSavedCount");
+        if (savedCount) savedCount.textContent = String(savedIds.length);
+        const filter = document.getElementById("kimzSavedFilter");
+        if (filter) filter.classList.toggle("active", savedOnly);
+        const tray = document.getElementById("kimzCompareTray");
+        const label = document.getElementById("kimzCompareLabel");
+        if (tray) tray.classList.toggle("visible", compareIds.length > 0);
+        if (label) label.textContent = compareIds.length + " of 3 products selected";
+        const open = document.getElementById("kimzCompareOpen");
+        if (open) open.disabled = compareIds.length < 2;
+    }
+    function toggleSaved(product) {
+        const id = String(product.id);
+        savedIds = savedIds.includes(id) ? savedIds.filter(item => item !== id) : [...savedIds, id];
+        writeIds(savedKey, savedIds);
+        updateDiscoveryTools();
+        applyFilters();
+    }
+    function toggleCompare(product) {
+        const id = String(product.id);
+        if (compareIds.includes(id)) compareIds = compareIds.filter(item => item !== id);
+        else if (compareIds.length >= 3) { window.alert("You can compare up to 3 products at a time. Remove one first."); return; }
+        else compareIds.push(id);
+        writeIds(compareKey, compareIds);
+        updateDiscoveryTools();
+        applyFilters();
+    }
+    function openComparison() {
+        const selected = compareIds.map(id => products.find(product => String(product.id) === id)).filter(Boolean);
+        if (selected.length < 2) return;
+        const content = document.getElementById("kimzCompareContent");
+        content.replaceChildren();
+        const table = element("div", "kimz-compare-grid");
+        const labels = ["Price", "Farmer", "Location", "Available stock", "Minimum order"];
+        const values = product => [
+            money(product.price) + " / " + product.unit,
+            product.farmer?.farm_name || "KIMZ farmer",
+            [product.district || product.farmer?.district, product.region || product.farmer?.region].filter(Boolean).join(", ") || "Not specified",
+            new Intl.NumberFormat("en-UG").format(Number(product.stock_quantity) || 0) + " " + product.unit,
+            new Intl.NumberFormat("en-UG").format(Number(product.minimum_order_quantity) || 0) + " " + product.unit
+        ];
+        table.appendChild(element("div", "kimz-compare-labels", "PRODUCT DETAILS"));
+        selected.forEach(product => {
+            const col = element("section", "kimz-compare-column");
+            col.append(element("h3", "", product.name));
+            values(product).forEach((value, index) => {
+                const line = element("p", "", value);
+                line.dataset.label = labels[index];
+                col.appendChild(line);
+            });
+            table.appendChild(col);
+        });
+        content.appendChild(table);
+        document.getElementById("kimzCompareModal").classList.add("open");
+    }
 
     function element(tag, className, value) {
         const node = document.createElement(tag);
@@ -40,6 +166,16 @@
             card.dataset.stock = String(Number(product.stock_quantity) || 0);
 
             const imageWrap = element("div", "market-image");
+            const actions = element("div", "kimz-card-actions");
+            const saved = element("button", "kimz-save-button", savedIds.includes(String(product.id)) ? "♥ Saved" : "♡ Save");
+            saved.type = "button";
+            saved.setAttribute("aria-pressed", String(savedIds.includes(String(product.id))));
+            saved.addEventListener("click", () => toggleSaved(product));
+            const compare = element("button", "kimz-compare-button", compareIds.includes(String(product.id)) ? "✓ Comparing" : "+ Compare");
+            compare.type = "button";
+            compare.setAttribute("aria-pressed", String(compareIds.includes(String(product.id))));
+            compare.addEventListener("click", () => toggleCompare(product));
+            actions.append(saved, compare);
             const image = element("img");
             const categorySlug = product.category?.slug || 'fresh-produce';
             const categoryImages = {
@@ -56,7 +192,7 @@
             image.src = product.image_url || (fruitMatch ? 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=900&q=80' : (categoryImages[categorySlug] || categoryImages['fresh-produce']));
             image.alt = product.name;
             image.loading = "lazy";
-            imageWrap.append(image, element("span", "product-status", (product.category?.name || "AGRICULTURE").toUpperCase()));
+            imageWrap.append(image, element("span", "product-status", (product.category?.name || "AGRICULTURE").toUpperCase()), actions);
 
             const info = element("div", "market-info");
             const farmerName = product.farmer?.farm_name || "Verified KIMZ farmer";
@@ -107,7 +243,7 @@
         let filtered = products.filter(product => {
             const matchesText = !term || [product.name, product.description, product.district, product.region, product.farmer?.farm_name, product.category?.name].filter(Boolean).join(" ").toLowerCase().includes(term);
             const matchesCategory = !category || category === "all" || product.category?.slug === category;
-            return matchesText && matchesCategory;
+            return matchesText && matchesCategory && (!savedOnly || savedIds.includes(String(product.id)));
         });
         const sort = document.getElementById("productSort")?.value;
         if (sort === "price-low") filtered.sort((a,b) => a.price-b.price);
@@ -166,6 +302,7 @@
         applyFilters();
     }
 
+    injectDiscoveryTools();
     search?.addEventListener("input", applyFilters);
     categorySelect?.addEventListener("change", applyFilters);
     document.getElementById("productSort")?.addEventListener("change", applyFilters);

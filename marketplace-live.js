@@ -150,6 +150,45 @@
         document.getElementById("kimzCompareModal").classList.add("open");
     }
 
+    function ensureFarmerStorefront() {
+        if (document.getElementById("kimzFarmerStorefront")) return;
+        const css = document.createElement("style");
+        css.textContent = ".kimz-farm-store{position:fixed;inset:0;z-index:10040;display:none;align-items:center;justify-content:center;padding:16px;background:#071b14bb}.kimz-farm-store.open{display:flex}.kimz-farm-dialog{width:min(760px,100%);max-height:88vh;overflow:auto;background:#fff;color:#173d30;padding:28px;box-shadow:0 25px 80px #0005}.kimz-farm-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:1px solid #e8e9e2;padding-bottom:18px}.kimz-farm-head h2{font:600 28px Georgia,serif;margin:6px 0}.kimz-farm-head p{font-size:12px;color:#738076;margin:5px 0}.kimz-farm-close{border:0;background:#f1f2ed;color:#173d30;width:38px;height:38px;font-size:24px;cursor:pointer}.kimz-farm-products{display:grid;gap:9px;margin-top:18px}.kimz-farm-product{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;background:#f7f7f2;border:1px solid #e8e9e2}.kimz-farm-product strong,.kimz-farm-product small{display:block}.kimz-farm-product strong{font-size:13px}.kimz-farm-product small{font-size:10px;color:#788278;margin-top:4px}.kimz-farm-product button{border:0;background:#173d30;color:#fff;padding:10px 12px;font-size:10px;font-weight:800;cursor:pointer}@media(max-width:520px){.kimz-farm-dialog{padding:19px}.kimz-farm-head h2{font-size:23px}.kimz-farm-product{align-items:flex-start;flex-direction:column;width:100%}}";
+        document.head.appendChild(css);
+        const modal = element("div", "kimz-farm-store");
+        modal.id = "kimzFarmerStorefront";
+        modal.innerHTML = '<section class="kimz-farm-dialog" role="dialog" aria-modal="true" aria-labelledby="kimzFarmStoreTitle"><header class="kimz-farm-head"><div><span class="section-kicker">MEET THE PRODUCER</span><h2 id="kimzFarmStoreTitle">Farmer storefront</h2><p id="kimzFarmStoreLocation"></p></div><button type="button" class="kimz-farm-close" aria-label="Close farmer storefront">×</button></header><div id="kimzFarmStoreProducts" class="kimz-farm-products"></div></section>';
+        document.body.appendChild(modal);
+        modal.addEventListener("click", event => { if (event.target === modal || event.target.closest(".kimz-farm-close")) modal.classList.remove("open"); });
+        document.addEventListener("keydown", event => { if (event.key === "Escape") modal.classList.remove("open"); });
+    }
+    function openFarmerStorefront(product) {
+        ensureFarmerStorefront();
+        const farmerId = product.farmer_id;
+        const farmer = product.farmer || {};
+        const name = farmer.farm_name || "KIMZ verified farmer";
+        document.getElementById("kimzFarmStoreTitle").textContent = name;
+        document.getElementById("kimzFarmStoreLocation").textContent = [farmer.district || product.district, farmer.region || product.region].filter(Boolean).join(" · ") || "Uganda";
+        const target = document.getElementById("kimzFarmStoreProducts");
+        target.replaceChildren();
+        const listings = products.filter(item => farmerId && item.farmer_id === farmerId);
+        const heading = element("p", "", listings.length + (listings.length === 1 ? " active listing" : " active listings") + " on KIMZ");
+        heading.style.cssText = "font-size:11px;color:#788278;margin:0 0 4px";
+        target.appendChild(heading);
+        listings.forEach(item => {
+            const row = element("div", "kimz-farm-product");
+            const details = element("div");
+            details.append(element("strong", "", item.name), element("small", "", money(item.price) + " / " + item.unit + " · " + (Number(item.stock_quantity) > 0 ? "In stock" : "Currently unavailable")));
+            const view = element("button", "", "View product");
+            view.type = "button";
+            view.addEventListener("click", () => { document.getElementById("kimzFarmerStorefront").classList.remove("open"); openQuickView(item, item.image_url || ""); });
+            row.append(details, view);
+            target.appendChild(row);
+        });
+        if (!listings.length) target.appendChild(element("p", "", "This farmer's other listings are not available to display yet."));
+        document.getElementById("kimzFarmerStorefront").classList.add("open");
+    }
+
     function element(tag, className, value) {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -317,6 +356,13 @@
                 element("p", "product-description", product.description || "Quality agricultural produce from a verified KIMZ farmer."),
                 element("div", "kimz-product-meta", stockLabel + (minimum > 0 ? " · Minimum order " + new Intl.NumberFormat("en-UG").format(minimum) + " " + product.unit : ""))
             );
+            const farmerLine = info.querySelector(".product-farmer");
+            farmerLine.style.cursor = "pointer";
+            farmerLine.title = "View this farmer's KIMZ storefront";
+            farmerLine.setAttribute("role", "button");
+            farmerLine.setAttribute("tabindex", "0");
+            farmerLine.addEventListener("click", () => openFarmerStorefront(product));
+            farmerLine.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openFarmerStorefront(product); } });
             const stockMeta = info.querySelector(".kimz-product-meta");
             stockMeta.classList.add(stockClass);
             stockMeta.setAttribute("aria-label", stockLabel);
@@ -402,7 +448,7 @@
         list.setAttribute("aria-busy", "true");
         const { data, error } = await client
             .from("products")
-            .select("id,name,description,price,unit,stock_quantity,minimum_order_quantity,region,district,created_at,category:categories(name,slug),farmer:farmer_profiles(farm_name,region,district),images:product_images(storage_path,alt_text,sort_order)")
+            .select("id,farmer_id,name,description,price,unit,stock_quantity,minimum_order_quantity,region,district,created_at,category:categories(name,slug),farmer:farmer_profiles(farm_name,region,district),images:product_images(storage_path,alt_text,sort_order)")
             .eq("status", "active")
             .order("created_at", { ascending: false });
 

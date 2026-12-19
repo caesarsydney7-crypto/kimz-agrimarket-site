@@ -529,6 +529,7 @@
             }
             return product;
         }));
+        renderMarketPulse();
         applyFilters();
         renderRecentlyViewed();
     }
@@ -582,6 +583,7 @@
         const section = document.createElement("section");
         section.id = "kimzMarketplaceExtras";
         section.innerHTML = `
+          <div class="kimz-pulse-panel"><div class="kimz-pulse-head"><div><span class="section-kicker">UGANDA AGRICULTURAL MARKETPLACE DATA</span><h2>KIMZ Market Pulse</h2><p>See indicative asking prices from active KIMZ farmer listings. Compare offers before you buy or sell.</p></div><div class="kimz-pulse-live"><i></i> MARKETPLACE DATA</div></div><div class="kimz-pulse-stats"><div><small>ACTIVE LISTINGS</small><strong id="kimzPulseListings">—</strong></div><div><small>COMMODITIES TRACKED</small><strong id="kimzPulseCommodities">—</strong></div><div><small>DISTRICTS REPRESENTED</small><strong id="kimzPulseDistricts">—</strong></div></div><div class="kimz-pulse-controls"><label for="kimzPulseSearch">Find a commodity</label><input id="kimzPulseSearch" type="search" placeholder="Search e.g. beans, tomatoes, maize"><label for="kimzPulseDistrict">District</label><select id="kimzPulseDistrict"><option value="">All districts</option></select></div><div id="kimzPulseGrid" class="kimz-pulse-grid"><p>Preparing marketplace price insights…</p></div><p class="kimz-pulse-note">Important: figures are calculated from current KIMZ listings, not official national market quotations. Prices can vary by quality, quantity, location and delivery. A commodity with one listing has no market comparison.</p></div>
           <div class="kimz-fresh-panel"><div><span class="section-kicker">STRAIGHT FROM THE FARM</span><h2>Fresh from Uganda's farms.</h2><p>Discover recently listed produce from KIMZ farmers.</p></div><div id="kimzFreshList" class="kimz-fresh-list"><span>Loading fresh arrivals…</span></div></div>
           <div class="kimz-request-panel"><div><span class="section-kicker">CAN'T FIND WHAT YOU NEED?</span><h2>Tell us what you're looking for.</h2><p>Send a product request and KIMZ can help connect your demand with farmers.</p></div>
             <form id="kimzProductRequestForm" class="kimz-request-form">
@@ -594,6 +596,62 @@
           </div>`;
         anchor.parentNode.insertBefore(section, anchor);
         document.getElementById("kimzProductRequestForm").addEventListener("submit", submitProductRequest);
+    }
+    function renderMarketPulse() {
+        const grid = document.getElementById("kimzPulseGrid");
+        if (!grid) return;
+        const listings = products.filter(p => Number(p.price) > 0 && p.name && p.unit);
+        const districts = [...new Set(listings.map(p => String(p.district || p.farmer?.district || "").trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+        const districtSelect = document.getElementById("kimzPulseDistrict");
+        const currentDistrict = districtSelect?.value || "";
+        if (districtSelect) {
+            districtSelect.replaceChildren(new Option("All districts", ""));
+            districts.forEach(name => districtSelect.add(new Option(name, name)));
+            districtSelect.value = currentDistrict;
+        }
+        const selectedDistrict = districtSelect?.value || "";
+        const term = (document.getElementById("kimzPulseSearch")?.value || "").trim().toLowerCase();
+        const filtered = listings.filter(p => {
+            const district = String(p.district || p.farmer?.district || "").trim();
+            return (!selectedDistrict || district === selectedDistrict) && (!term || p.name.toLowerCase().includes(term));
+        });
+        const groups = new Map();
+        filtered.forEach(p => {
+            const key = p.name.trim().toLowerCase() + "|" + String(p.unit).toLowerCase();
+            if (!groups.has(key)) groups.set(key, {name:p.name.trim(),unit:p.unit,prices:[],districts:new Set(),count:0});
+            const g = groups.get(key); g.prices.push(Number(p.price)); g.count++;
+            const district = String(p.district || p.farmer?.district || "").trim(); if (district) g.districts.add(district);
+        });
+        const ranked = [...groups.values()].sort((a,b) => b.count-a.count || a.name.localeCompare(b.name));
+        const average = values => values.reduce((sum,n)=>sum+n,0)/values.length;
+        const fmt = value => "UGX " + new Intl.NumberFormat("en-UG",{maximumFractionDigits:0}).format(Math.round(value));
+        const listingStat = document.getElementById("kimzPulseListings");
+        const commodityStat = document.getElementById("kimzPulseCommodities");
+        const districtStat = document.getElementById("kimzPulseDistricts");
+        if (listingStat) listingStat.textContent = new Intl.NumberFormat("en-UG").format(listings.length);
+        if (commodityStat) commodityStat.textContent = String(new Set(listings.map(p=>p.name.trim().toLowerCase())).size);
+        if (districtStat) districtStat.textContent = String(districts.length);
+        grid.replaceChildren();
+        if (!ranked.length) { grid.appendChild(element("p","kimz-pulse-empty","No matching active listings yet. Try another commodity or district.")); return; }
+        ranked.slice(0,12).forEach(g => {
+            const low = Math.min(...g.prices), high = Math.max(...g.prices), avg = average(g.prices);
+            const card = element("article","kimz-pulse-card");
+            const top = element("div","kimz-pulse-card-top");
+            top.append(element("span","kimz-pulse-tag",g.count > 1 ? g.count+" KIMZ offers" : "Single listing"));
+            top.append(element("span","kimz-pulse-unit","per "+g.unit));
+            card.append(top,element("h3","",g.name),element("strong","kimz-pulse-average",fmt(avg)));
+            card.appendChild(element("small","kimz-pulse-caption",g.count > 1 ? "Average listed price" : "Current listed price"));
+            const range = element("div","kimz-pulse-range");
+            range.append(element("span","",fmt(low)),element("span","",fmt(high)));
+            card.appendChild(range);
+            const bar = element("div","kimz-pulse-bar");
+            const fill = element("span","");
+            fill.style.width = g.count > 1 ? "100%" : "18%";
+            bar.appendChild(fill); card.appendChild(bar);
+            card.appendChild(element("p","kimz-pulse-meta",g.districts.size+" district"+(g.districts.size===1?"":"s")+" · "+g.count+" listing"+(g.count===1?"":"s")));
+            if(g.count===1) card.appendChild(element("p","kimz-pulse-single","More listings needed for a meaningful price comparison."));
+            grid.appendChild(card);
+        });
     }
     function renderFreshArrivals() {
         const target = document.getElementById("kimzFreshList");
@@ -645,6 +703,7 @@
     }
     const extrasStyle = document.createElement("style");
     extrasStyle.textContent = `
+      .kimz-pulse-panel{max-width:1500px;margin:0 auto 28px;padding:clamp(19px,3vw,30px);background:linear-gradient(135deg,#102f25,#174637);color:#fff;border:1px solid #244d3e;box-shadow:0 16px 42px #102f2512}.kimz-pulse-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.kimz-pulse-head h2{font:600 clamp(26px,3vw,38px) Georgia,serif;margin:8px 0;color:#fff}.kimz-pulse-head p{font-size:12px;line-height:1.7;color:#d0ded4;max-width:580px}.kimz-pulse-live{display:flex;align-items:center;gap:8px;font-size:9px;font-weight:850;letter-spacing:1px;color:#e4d3a6;white-space:nowrap}.kimz-pulse-live i{width:7px;height:7px;border-radius:50%;background:#9bd4a5;box-shadow:0 0 0 4px #9bd4a522}.kimz-pulse-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.kimz-pulse-stats>div{padding:14px;background:#ffffff0d;border:1px solid #ffffff1b}.kimz-pulse-stats small,.kimz-pulse-stats strong{display:block}.kimz-pulse-stats small{font-size:9px;letter-spacing:1px;color:#b9cbbd}.kimz-pulse-stats strong{font-size:25px;margin-top:6px;color:#fff}.kimz-pulse-controls{display:grid;grid-template-columns:auto minmax(180px,1fr) auto minmax(160px,.7fr);align-items:center;gap:10px;margin:16px 0}.kimz-pulse-controls label{font-size:10px;font-weight:800;color:#e5eade}.kimz-pulse-controls input,.kimz-pulse-controls select{min-width:0;padding:11px 12px;border:1px solid #ffffff35;background:#fff;color:#173d30;font:inherit;font-size:12px}.kimz-pulse-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.kimz-pulse-card{padding:16px;background:#fff;color:#173d30;border:1px solid #e5e8df;min-width:0}.kimz-pulse-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.kimz-pulse-tag{font-size:9px;font-weight:850;color:#1c6245;background:#e9f3eb;padding:5px 7px}.kimz-pulse-unit{font-size:9px;color:#778278}.kimz-pulse-card h3{font:600 18px Georgia,serif;margin:13px 0 5px;text-transform:capitalize}.kimz-pulse-average{font-size:23px;color:#173d30}.kimz-pulse-caption{display:block;font-size:9px;color:#788278;margin-top:2px}.kimz-pulse-range{display:flex;justify-content:space-between;gap:8px;margin-top:14px;font-size:10px;font-weight:750;color:#6c796e}.kimz-pulse-bar{height:5px;background:#e8ece6;margin-top:7px;overflow:hidden}.kimz-pulse-bar span{display:block;height:100%;background:#b89b61}.kimz-pulse-meta{font-size:10px;color:#788278;margin:10px 0 0}.kimz-pulse-single{font-size:9px;color:#98733d;margin:6px 0 0}.kimz-pulse-empty{grid-column:1/-1;padding:22px;background:#ffffff12;color:#fff;font-size:12px}.kimz-pulse-note{font-size:10px;line-height:1.7;color:#c8d8cc;margin:18px 0 0;border-top:1px solid #ffffff25;padding-top:13px}
       #kimzMarketplaceExtras{padding:26px 7% 8px;background:#f7f6f1}
       .kimz-fresh-panel,.kimz-request-panel{max-width:1500px;margin:0 auto 28px;padding:26px;background:#fff;border:1px solid #e7e5dc}
       .kimz-fresh-panel h2,.kimz-request-panel h2{font:600 clamp(25px,3vw,36px) Georgia,serif;color:#173d30;margin:7px 0}
@@ -658,8 +717,8 @@
       .kimz-request-form{display:grid;gap:11px}.kimz-request-form label{display:grid;gap:5px;color:#e9eee9;font-size:10px;font-weight:800;letter-spacing:.4px}
       .kimz-request-form input,.kimz-request-form select,.kimz-request-form textarea{width:100%;padding:11px;border:1px solid #ffffff38;background:#fff;color:#173d30;font:inherit;font-size:12px;min-width:0}
       .kimz-request-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kimz-request-form button{border:0;background:#d2b777;color:#173d30;padding:13px 16px;font-weight:800;font-size:11px}.kimz-request-form button:disabled{opacity:.6}.kimz-request-form #kimzRequestStatus{min-height:18px;color:#f3dfad;font-size:11px}
-      @media(max-width:760px){#kimzMarketplaceExtras{padding-left:5%;padding-right:5%}.kimz-fresh-list{grid-template-columns:repeat(2,minmax(0,1fr))}.kimz-request-panel{grid-template-columns:1fr;padding:20px}}
-      @media(max-width:460px){.kimz-fresh-list{grid-template-columns:1fr}.kimz-fresh-panel{padding:19px}}
+      @media(max-width:760px){.kimz-pulse-head{flex-direction:column}.kimz-pulse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kimz-pulse-controls{grid-template-columns:1fr 1fr}.kimz-pulse-controls label{align-self:end}.kimz-pulse-stats strong{font-size:21px}#kimzMarketplaceExtras{padding-left:5%;padding-right:5%}.kimz-fresh-list{grid-template-columns:repeat(2,minmax(0,1fr))}.kimz-request-panel{grid-template-columns:1fr;padding:20px}}
+      @media(max-width:460px){.kimz-pulse-grid{grid-template-columns:1fr}.kimz-pulse-stats{gap:6px}.kimz-pulse-stats>div{padding:10px}.kimz-pulse-stats small{font-size:8px}.kimz-pulse-stats strong{font-size:18px}.kimz-pulse-controls{grid-template-columns:1fr}.kimz-fresh-list{grid-template-columns:1fr}.kimz-fresh-panel{padding:19px}}
     `;
     document.head.appendChild(extrasStyle);
 

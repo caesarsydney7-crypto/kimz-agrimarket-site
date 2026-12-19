@@ -9,6 +9,7 @@
     const search = document.querySelector(".marketplace-tools input");
     const categorySelect = document.querySelector(".marketplace-tools select");
     let products = [];
+    let groupBuyProgress = {};
     const savedKey = "kimz_saved_products_v1";
     const compareKey = "kimz_compare_products_v1";
     let savedIds = readIds(savedKey);
@@ -61,6 +62,7 @@
       .kimz-compare-column h3{font-size:16px;min-height:38px;margin:0 0 14px}
       .kimz-compare-column p{font-size:12px;line-height:1.5;padding:9px 0;border-top:1px solid #e9e8e1;margin:0}
       .kimz-compare-column p:before{content:attr(data-label);display:block;color:#8a9189;font-size:9px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px}
+      .kimz-group-buy{margin-top:15px;padding:13px;background:#f5f4ee;border:1px solid #e6e2d6;display:grid;gap:8px}.kimz-group-buy strong{font-size:12px;color:#173d30}.kimz-group-buy>span{font-size:10px;color:#6e786f}.kimz-group-track{height:6px;background:#deded4;overflow:hidden}.kimz-group-track span{display:block;height:100%;background:#b99a5c;transition:width .25s}.kimz-group-join{border:0;background:#173d30;color:#fff;padding:10px;font-size:11px;font-weight:800;cursor:pointer}.kimz-group-join:disabled{opacity:.65;cursor:default}
       @media(max-width:620px){.kimz-discovery-tools{align-items:flex-start;flex-direction:column}.kimz-compare-tray{width:calc(100% - 20px);justify-content:space-between;gap:6px;font-size:11px}.kimz-compare-tray button{padding:8px}.kimz-compare-dialog{padding:18px}.kimz-compare-grid{grid-template-columns:95px repeat(3,minmax(115px,1fr));overflow-x:auto}.kimz-compare-labels,.kimz-compare-column{padding:8px}}
     `;
     document.head.appendChild(style);
@@ -339,6 +341,20 @@
             quick.addEventListener("click", () => openQuickView(product, image.src));
             purchase.append(price, quick, add);
             info.appendChild(purchase);
+            const group = groupBuyProgress[String(product.id)];
+            const groupBox = element("div", "kimz-group-buy");
+            const groupHeading = element("strong", "", "🤝 Buy together & save");
+            const groupDetail = element("span", "", group ? group.participants + " of " + group.target_participants + " shoppers joined" : "Team up with other shoppers to unlock a group offer.");
+            const groupTrack = element("div", "kimz-group-track");
+            const groupFill = element("span", ""); 
+            groupFill.style.width = group ? Math.min(100, Number(group.participants) / Number(group.target_participants) * 100) + "%" : "0%";
+            groupTrack.appendChild(groupFill);
+            const groupButton = element("button", "kimz-group-join", group?.campaign_status === "review" ? "Offer being reviewed" : "Join group buy ↗");
+            groupButton.type = "button";
+            groupButton.disabled = group?.campaign_status === "review";
+            groupButton.addEventListener("click", () => joinGroupBuy(product, groupButton, groupDetail, groupFill));
+            groupBox.append(groupHeading, groupDetail, groupTrack, groupButton);
+            info.appendChild(groupBox);
             card.append(imageWrap, info);
             list.appendChild(card);
         });
@@ -401,6 +417,7 @@
             return;
         }
 
+        await loadGroupBuyProgress();
         products = await Promise.all((data || []).map(async product => {
             const firstImage = (product.images || []).sort((a,b) => a.sort_order-b.sort_order)[0];
             if (firstImage?.storage_path) {
@@ -413,6 +430,47 @@
         renderRecentlyViewed();
     }
 
+
+
+    async function loadGroupBuyProgress() {
+        const { data, error } = await client.rpc("get_kimz_group_buy_progress");
+        if (error) { console.warn("KIMZ group-buy progress unavailable:", error.message); return; }
+        groupBuyProgress = {};
+        (data || []).forEach(row => { groupBuyProgress[String(row.product_id)] = row; });
+    }
+    async function joinGroupBuy(product, button, detail, fill) {
+        const { data: authData, error: authError } = await client.auth.getUser();
+        if (authError || !authData?.user) {
+            window.location.href = "account.html?next=products.html";
+            return;
+        }
+        const min = Math.max(Number(product.minimum_order_quantity) || 1, 0.01);
+        const raw = window.prompt("How much " + product.name + " would you like to join the group order for? Enter quantity in " + product.unit + ".", String(min));
+        if (raw === null) return;
+        const quantity = Number(raw);
+        if (!Number.isFinite(quantity) || quantity <= 0) { window.alert("Enter a valid quantity."); return; }
+        button.disabled = true;
+        button.textContent = "Joining…";
+        const { data, error } = await client.rpc("join_kimz_group_buy", {p_product_id:product.id,p_quantity:quantity});
+        if (error) {
+            window.alert(error.message || "We couldn't join that group buy. Please try again.");
+            button.disabled = false;
+            button.textContent = "Join group buy ↗";
+            return;
+        }
+        const progress = data || {};
+        detail.textContent = progress.participants + " of " + progress.target + " shoppers joined";
+        fill.style.width = Math.min(100, Number(progress.participants) / Number(progress.target) * 100) + "%";
+        if (progress.status === "review") {
+            button.textContent = "Offer being reviewed";
+            button.disabled = true;
+            window.alert("Great! The group has reached its target. KIMZ will review the group and confirm the offer before anyone pays.");
+        } else {
+            button.textContent = "Joined ✓";
+            window.alert("You're in! Your group-buy interest has been recorded. No payment has been taken.");
+        }
+        await loadGroupBuyProgress();
+    }
 
     function injectMarketplaceExtras() {
         if (document.getElementById("kimzMarketplaceExtras")) return;

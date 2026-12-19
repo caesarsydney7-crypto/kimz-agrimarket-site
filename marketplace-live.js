@@ -14,6 +14,8 @@
     let savedIds = readIds(savedKey);
     let compareIds = readIds(compareKey);
     let savedOnly = false;
+    const recentlyViewedKey = "kimz_recently_viewed_v1";
+    let recentlyViewedIds = readIds(recentlyViewedKey).slice(0, 8);
 
     function readIds(key) {
         try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value.map(String) : []; }
@@ -30,6 +32,16 @@
       .kimz-discovery-tools button{border:1px solid #d8dfd6;background:#fff;color:#173d30;padding:11px 15px;font-weight:750;cursor:pointer}
       .kimz-discovery-tools button.active{background:#173d30;color:#fff}
       .kimz-discovery-tools button span{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;border-radius:30px;background:#d2b777;color:#173d30}
+      .kimz-recently-viewed{max-width:1500px;margin:24px auto 28px;padding:18px 0;border-top:1px solid #e8e9e2;border-bottom:1px solid #e8e9e2}
+      .kimz-recent-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+      .kimz-recent-heading h2{font:600 23px Georgia,serif;color:#173d30;margin:0}
+      .kimz-recent-heading span{font-size:11px;color:#778278}
+      .kimz-recent-list{display:flex;gap:12px;overflow-x:auto;padding:2px 1px 10px;scroll-snap-type:x mandatory}
+      .kimz-recent-card{flex:0 0 185px;min-width:0;background:#fff;border:1px solid #e8e9e2;scroll-snap-align:start;cursor:pointer}
+      .kimz-recent-card img{width:100%;height:105px;object-fit:cover;display:block}
+      .kimz-recent-card div{padding:10px}
+      .kimz-recent-card strong{display:block;color:#173d30;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .kimz-recent-card small{display:block;color:#967b4e;font-weight:800;margin-top:5px}
       .kimz-card-actions{position:absolute;right:12px;top:12px;display:flex;gap:7px;z-index:2}
       .kimz-card-actions button{border:0;padding:9px 11px;background:rgba(255,255,255,.96);color:#173d30;font-size:11px;font-weight:800;box-shadow:0 2px 9px #0002;cursor:pointer}
       .kimz-card-actions button[aria-pressed=true]{background:#173d30;color:#fff}
@@ -159,7 +171,41 @@
         modal.addEventListener("click", event => { if (event.target === modal || event.target.closest(".kimz-quick-close")) modal.classList.remove("open"); });
         document.addEventListener("keydown", event => { if (event.key === "Escape") modal.classList.remove("open"); });
     }
+    function rememberViewed(product) {
+        const id = String(product.id);
+        recentlyViewedIds = [id, ...recentlyViewedIds.filter(item => item !== id)].slice(0, 8);
+        writeIds(recentlyViewedKey, recentlyViewedIds);
+        renderRecentlyViewed();
+    }
+    function renderRecentlyViewed() {
+        let section = document.getElementById("kimzRecentlyViewed");
+        if (!section) {
+            section = element("section", "kimz-recently-viewed");
+            section.id = "kimzRecentlyViewed";
+            section.innerHTML = '<div class="kimz-recent-heading"><h2>Recently viewed</h2><span>Pick up where you left off</span></div><div class="kimz-recent-list" id="kimzRecentList"></div>';
+            list.parentElement.insertBefore(section, list);
+        }
+        const recent = recentlyViewedIds.map(id => products.find(product => String(product.id) === id)).filter(Boolean);
+        section.hidden = recent.length === 0;
+        const rail = section.querySelector("#kimzRecentList");
+        rail.replaceChildren();
+        recent.forEach(product => {
+            const card = element("button", "kimz-recent-card");
+            card.type = "button";
+            const image = element("img");
+            image.src = product.image_url || "";
+            image.alt = product.name;
+            image.loading = "lazy";
+            const details = element("div");
+            details.append(element("strong", "", product.name), element("small", "", money(product.price) + " / " + product.unit));
+            card.append(image, details);
+            card.addEventListener("click", () => openQuickView(product, product.image_url || image.src));
+            rail.appendChild(card);
+        });
+    }
+
     function openQuickView(product, imageUrl) {
+        rememberViewed(product);
         ensureQuickView();
         const modal = document.getElementById("kimzQuickView");
         const stock = Math.max(0, Number(product.stock_quantity) || 0);
@@ -348,6 +394,7 @@
             return product;
         }));
         applyFilters();
+        renderRecentlyViewed();
     }
 
     injectDiscoveryTools();

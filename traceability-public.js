@@ -26,8 +26,7 @@ async function start(){
  facts.append(fact('Batch reference',b.batch_reference),fact('Quantity',new Intl.NumberFormat('en-UG').format(Number(b.quantity))+' '+b.unit),fact('Farm / producer',farm.farm_name||'KIMZ farmer'),fact('Origin district',b.district),fact('Region',b.region||farm.region||'Not recorded'),fact('Harvest date',b.harvest_date?new Date(b.harvest_date+'T12:00:00').toLocaleDateString('en-UG',{dateStyle:'medium'}):'Not recorded'),fact('Quality grade',b.quality_grade),fact('Passport created',fmt(b.created_at)));
  details.append(facts);if(b.notes)details.append(el('p','passport-notes',b.notes));
  journey.append(el('h2','','Farm-to-buyer journey'));
- if(eventResult.error)journey.append(el('p','','Journey updates are temporarily unavailable.'));
- else if(!events.length)journey.append(el('p','','No journey updates have been recorded yet. The farmer can add the first update from their KIMZ Farmer Centre.'));
+ if(!events.length)journey.append(el('p','','No journey updates have been recorded yet. The farmer can add the first update from their KIMZ Farmer Centre.'));
  else {const ol=el('ol','timeline');events.forEach((ev,index)=>{const li=el('li',index===events.length-1?'latest':'');li.append(el('strong','',labels[ev.event_type]||'Journey update'),el('p','',ev.description),el('small','',fmt(ev.event_at)+(ev.location?' · '+ev.location:'')));ol.append(li);});journey.append(ol);}
  grid.append(details,journey);root.append(grid);
 }

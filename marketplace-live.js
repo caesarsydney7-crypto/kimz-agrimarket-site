@@ -17,6 +17,7 @@
     let savedIds = readIds(savedKey);
     let compareIds = readIds(compareKey);
     let savedOnly = false;
+    let verifiedFarmersOnly = false;
     const recentlyViewedKey = "kimz_recently_viewed_v1";
     let recentlyViewedIds = readIds(recentlyViewedKey).slice(0, 8);
 
@@ -75,11 +76,16 @@
         if (!tools) return;
         const bar = element("div", "kimz-discovery-tools");
         bar.id = "kimzDiscoveryTools";
-        bar.innerHTML = '<button type="button" id="kimzSavedFilter" aria-pressed="false">♡ Saved products <span id="kimzSavedCount">0</span></button><span>Save favourites and compare up to 3 products side by side.</span>';
+        bar.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="kimzSavedFilter" aria-pressed="false">♡ Saved products <span id="kimzSavedCount">0</span></button><button type="button" id="kimzVerifiedFilter" aria-pressed="false">✓ Verified farmers only</button></div><span>Shop confidently from KIMZ-approved farmers.</span>';
         tools.parentElement.appendChild(bar);
         document.getElementById("kimzSavedFilter").addEventListener("click", () => {
             savedOnly = !savedOnly;
             document.getElementById("kimzSavedFilter").setAttribute("aria-pressed", String(savedOnly));
+            applyFilters();
+        });
+        document.getElementById("kimzVerifiedFilter").addEventListener("click", () => {
+            verifiedFarmersOnly = !verifiedFarmersOnly;
+            document.getElementById("kimzVerifiedFilter").setAttribute("aria-pressed", String(verifiedFarmersOnly));
             applyFilters();
         });
         const tray = element("div", "kimz-compare-tray");
@@ -100,6 +106,8 @@
         if (savedCount) savedCount.textContent = String(savedIds.length);
         const filter = document.getElementById("kimzSavedFilter");
         if (filter) filter.classList.toggle("active", savedOnly);
+        const verified = document.getElementById("kimzVerifiedFilter");
+        if (verified) verified.classList.toggle("active", verifiedFarmersOnly);
         const tray = document.getElementById("kimzCompareTray");
         const label = document.getElementById("kimzCompareLabel");
         if (tray) tray.classList.toggle("visible", compareIds.length > 0);
@@ -168,10 +176,14 @@
         ensureFarmerStorefront();
         const farmerId = product.farmer_id;
         const farmer = product.farmer || {};
-        const name = farmer.farm_name || "KIMZ verified farmer";
+        const name = farmer.farm_name || "KIMZ farmer";
+        const isVerified = farmer.verification_status === "approved";
         document.getElementById("kimzFarmStoreTitle").textContent = name;
+        const verificationLine = element("p", "", isVerified ? "✓ KIMZ VERIFIED FARMER · Identity documents reviewed and farmer application approved by KIMZ." : "Verification status has not been confirmed.");
+        verificationLine.style.cssText = "margin:12px 0 0;padding:12px;background:" + (isVerified ? "#edf5ee;color:#24633d;border:1px solid #d8e7d9" : "#f7f3e8;color:#80652d;border:1px solid #e9dfc5") + ";font-size:11px;font-weight:750;line-height:1.5";
         document.getElementById("kimzFarmStoreLocation").textContent = [farmer.district || product.district, farmer.region || product.region].filter(Boolean).join(" · ") || "Uganda";
         const target = document.getElementById("kimzFarmStoreProducts");
+        target.replaceChildren(verificationLine);
         target.replaceChildren();
         const listings = products.filter(item => farmerId && item.farmer_id === farmerId);
         const heading = element("p", "", listings.length + (listings.length === 1 ? " active listing" : " active listings") + " on KIMZ");
@@ -407,7 +419,7 @@
             info.append(
                 element("span", "market-category", (product.category?.name || "AGRICULTURE").toUpperCase()),
                 element("h3", "", product.name),
-                element("p", "product-farmer", "✓ Verified farmer · " + farmerName + (location ? " · " + location : "")),
+                element("p", "product-farmer", (product.farmer?.verification_status === "approved" ? "✓ KIMZ Verified Farmer · " : "KIMZ Farmer · ") + farmerName + (location ? " · " + location : "")),
                 element("p", "product-description", product.description || "Quality agricultural produce from a verified KIMZ farmer."),
                 element("div", "kimz-product-meta", stockLabel + (minimum > 0 ? " · Minimum order " + new Intl.NumberFormat("en-UG").format(minimum) + " " + product.unit : ""))
             );
@@ -480,7 +492,8 @@
         let filtered = products.filter(product => {
             const matchesText = !term || [product.name, product.description, product.district, product.region, product.farmer?.farm_name, product.category?.name].filter(Boolean).join(" ").toLowerCase().includes(term);
             const matchesCategory = !category || category === "all" || product.category?.slug === category;
-            return matchesText && matchesCategory && (!savedOnly || savedIds.includes(String(product.id)));
+            const matchesVerification = !verifiedFarmersOnly || product.farmer?.verification_status === "approved";
+            return matchesText && matchesCategory && matchesVerification && (!savedOnly || savedIds.includes(String(product.id)));
         });
         const sort = document.getElementById("productSort")?.value;
         if (sort === "price-low") filtered.sort((a,b) => a.price-b.price);
@@ -513,7 +526,7 @@
         list.setAttribute("aria-busy", "true");
         const { data, error } = await client
             .from("products")
-            .select("id,farmer_id,name,description,price,unit,stock_quantity,minimum_order_quantity,region,district,created_at,category:categories(name,slug),farmer:farmer_profiles(farm_name,region,district),images:product_images(storage_path,alt_text,sort_order)")
+            .select("id,farmer_id,name,description,price,unit,stock_quantity,minimum_order_quantity,region,district,created_at,category:categories(name,slug),farmer:farmer_profiles(farm_name,region,district,verification_status),images:product_images(storage_path,alt_text,sort_order)")
             .eq("status", "active")
             .order("created_at", { ascending: false });
 

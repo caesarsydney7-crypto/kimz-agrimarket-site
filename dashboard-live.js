@@ -79,7 +79,7 @@
   }
   async function customer(user,profile){
     const [{data:orders,error:oe},{data:wallet},{data:addresses}]=await Promise.all([
-      sb.from('orders').select('id,order_number,status,total_amount,created_at,order_items(product_name_snapshot,quantity),deliveries(tracking_code,status,delivery_mode,delivery_fee)').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
+      sb.from('orders').select('id,order_number,status,total_amount,created_at,order_items(product_name_snapshot,quantity),deliveries(tracking_code,status,delivery_mode,delivery_fee,assigned_at,picked_up_at,delivered_at)').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
       sb.from('wallets').select('id,balance').eq('user_id',user.id).maybeSingle(),
       sb.from('addresses').select('id').eq('user_id',user.id)
     ]);
@@ -105,7 +105,57 @@
       } else action.textContent=o.deliveries?.[0]?.tracking_code||'—';
       tr.appendChild(action);all.appendChild(tr);
     });
-    if(all&&!all.dataset.refundHandlerBound){all.dataset.refundHandlerBound='true';all.addEventListener('click',async e=>{const b=e.target.closest('[data-request-refund]');if(!b)return;const reason=prompt('Tell KIMZ why you are requesting a refund (at least 5 characters):');if(!reason||reason.trim().length<5)return;if(!confirm('Submit a full-order refund request? If approved, the refund will be credited to your KIMZ wallet.'))return;b.disabled=true;const {data,error}=await sb.rpc('request_kimz_refund',{p_order_id:b.dataset.requestRefund,p_reason:reason.trim()});if(error){alert('Refund request could not be submitted: '+error.message);b.disabled=false;return;}alert('Your refund request has been submitted. Status: '+(data?.status||'requested')+'.');await customer(user,profile);});}
+    if(all&&!all.dataset.customerActionsBound){
+      all.dataset.customerActionsBound='true';
+      all.addEventListener('click',async e=>{
+        const track=e.target.closest('[data-track-order]');
+        if(track){
+          const order=list.find(x=>x.id===track.dataset.trackOrder);if(!order)return;
+          let dialog=document.getElementById('kimzOrderTrackingDialog');
+          if(!dialog){
+            dialog=document.createElement('dialog');dialog.id='kimzOrderTrackingDialog';dialog.className='kimz-tracking-dialog';
+            dialog.innerHTML='<div class="kimz-tracking-head"><div><small>KIMZ ORDER TRACKING</small><h2 id="kimzTrackingTitle">Order progress</h2></div><button type="button" class="kimz-tracking-close" aria-label="Close tracking">×</button></div><div id="kimzTrackingBody"></div>';
+            document.body.appendChild(dialog);
+            dialog.querySelector('.kimz-tracking-close').addEventListener('click',()=>dialog.close());
+            dialog.addEventListener('click',ev=>{if(ev.target===dialog)dialog.close();});
+          }
+          const d=order.deliveries?.[0]||{};
+          const status=String(d.status||order.status||'pending_payment').toLowerCase();
+          const cancelled=['cancelled','refunded'].includes(status)||['cancelled','refunded'].includes(String(order.status).toLowerCase());
+          const stages=[
+            {key:'placed',label:'Order placed',detail:'KIMZ received your order.',done:true,time:order.created_at},
+            {key:'paid',label:'Payment confirmed',detail:'Payment has been confirmed.',done:!['pending_payment','payment_pending'].includes(String(order.status).toLowerCase()),time:null},
+            {key:'assigned',label:'Delivery arranged',detail:'A delivery partner has been assigned.',done:!!d.assigned_at,time:d.assigned_at},
+            {key:'picked',label:'Picked up',detail:'Your goods have left the collection point.',done:!!d.picked_up_at,time:d.picked_up_at},
+            {key:'delivered',label:'Delivered',detail:'Your order has been marked as delivered.',done:!!d.delivered_at||['delivered','completed'].includes(status),time:d.delivered_at}
+          ];
+          const current=stages.findIndex(s=>!s.done);
+          const fmt=v=>v?new Date(v).toLocaleString('en-UG',{dateStyle:'medium',timeStyle:'short'}):'';
+          document.getElementById('kimzTrackingTitle').textContent='Order '+order.order_number;
+          const body=document.getElementById('kimzTrackingBody');body.replaceChildren();
+          const summary=document.createElement('p');summary.className='kimz-tracking-summary';summary.textContent='Current status: '+statusText(order.status)+(d.tracking_code?' · Tracking code: '+d.tracking_code:'');body.appendChild(summary);
+          if(cancelled){const note=document.createElement('p');note.className='kimz-tracking-cancelled';note.textContent='This order is '+statusText(order.status)+'. Contact KIMZ support if you need assistance.';body.appendChild(note);}
+          const timeline=document.createElement('ol');timeline.className='kimz-tracking-timeline';
+          stages.forEach((stage,index)=>{
+            const item=document.createElement('li');item.className=stage.done?'done':(!cancelled&&index===current?'current':'');
+            const title=document.createElement('strong');title.textContent=stage.label;
+            const detail=document.createElement('span');detail.textContent=stage.detail;
+            const time=document.createElement('small');time.textContent=fmt(stage.time);
+            item.append(title,detail,time);timeline.appendChild(item);
+          });
+          body.appendChild(timeline);dialog.showModal();return;
+        }
+        const b=e.target.closest('[data-request-refund]');if(!b)return;
+        const reason=prompt('Tell KIMZ why you are requesting a refund (at least 5 characters):');
+        if(!reason||reason.trim().length<5)return;
+        if(!confirm('Submit a full-order refund request? If approved, the refund will be credited to your KIMZ wallet.'))return;
+        b.disabled=true;
+        const {data,error}=await sb.rpc('request_kimz_refund',{p_order_id:b.dataset.requestRefund,p_reason:reason.trim()});
+        if(error){alert('Refund request could not be submitted: '+error.message);b.disabled=false;return;}
+        alert('Your refund request has been submitted. Status: '+(data?.status||'requested')+'.');
+        await customer(user,profile);
+      });
+    }
     if($('noOrders'))$('noOrders').style.display=list.length?'none':'block';
     const cards=document.querySelectorAll('#wallet .wallet-card');if(cards[0]?.querySelector('h2'))cards[0].querySelector('h2').textContent=money(wallet?.balance);if(cards[1]?.querySelector('h2'))cards[1].querySelector('h2').textContent=(tx||[]).length+' transactions';
     addPanel('wallet','Recent wallet transactions',['Type','Amount','Description','Date'],(tx||[]).map(t=>[statusText(t.transaction_type),money(t.amount),t.description,date(t.created_at)]));

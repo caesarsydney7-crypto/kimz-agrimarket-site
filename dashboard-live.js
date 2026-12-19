@@ -175,17 +175,19 @@
     const refundResult=list.length?await sb.from('refund_requests').select('order_id,status').in('order_id',list.map(o=>o.id)):({data:[],error:null});
     const refundMap=new Map((refundResult.data||[]).map(x=>[x.order_id,x.status]));
     if(refundResult.error)showError('Refund request status could not be loaded: '+refundResult.error.message);
-    const recent=clear('recentOrders');if(recent)list.slice(0,5).forEach(o=>row(recent,[o.order_number,date(o.created_at),money(o.total_amount),statusText(o.status),o.deliveries?.[0]?.tracking_code||'Awaiting dispatch']));
+    window.__kimzCustomerOrders=list;
+    const recent=clear('recentOrders');if(recent)list.slice(0,5).forEach(o=>{const tr=document.createElement('tr');[o.order_number,date(o.created_at),money(o.total_amount),statusText(o.status)].forEach(v=>cell(tr,v));const td=document.createElement('td');const track=document.createElement('button');track.type='button';track.className='secondary-btn';track.textContent='Track order';track.dataset.trackOrder=o.id;track.style.cssText='padding:7px 10px;font-size:11px';td.appendChild(track);tr.appendChild(td);recent.appendChild(tr);});
     const all=clear('allOrders');if(all)list.forEach(o=>{
       const tr=document.createElement('tr');
       const names=(o.order_items||[]).map(i=>i.product_name_snapshot+' × '+i.quantity).join(', ')||'Order items';
       [o.order_number,names,date(o.created_at),money(o.total_amount),statusText(o.status)].forEach(v=>cell(tr,v));
       const action=document.createElement('td');
+      const track=document.createElement('button');track.type='button';track.textContent='Track order';track.dataset.trackOrder=o.id;track.className='secondary-btn';track.style.cssText='padding:7px 10px;font-size:11px;margin:2px';action.appendChild(track);
       const existing=refundMap.get(o.id);
-      if(existing){action.textContent='Refund '+statusText(existing);}
+      if(existing){const note=document.createElement('small');note.textContent='Refund '+statusText(existing);note.style.display='block';action.appendChild(note);}
       else if(['paid','confirmed','processing'].includes(String(o.status).toLowerCase())){
-        const b=document.createElement('button');b.type='button';b.textContent='Request refund';b.dataset.requestRefund=o.id;b.className='secondary-btn';b.style.cssText='padding:7px 10px;font-size:11px';action.appendChild(b);
-      } else action.textContent=o.deliveries?.[0]?.tracking_code||'—';
+        const b=document.createElement('button');b.type='button';b.textContent='Request refund';b.dataset.requestRefund=o.id;b.className='secondary-btn';b.style.cssText='padding:7px 10px;font-size:11px;margin:2px';action.appendChild(b);
+      }
       tr.appendChild(action);all.appendChild(tr);
     });
     if(all&&!all.dataset.customerActionsBound){
@@ -193,7 +195,7 @@
       all.addEventListener('click',async e=>{
         const track=e.target.closest('[data-track-order]');
         if(track){
-          const order=list.find(x=>x.id===track.dataset.trackOrder);if(!order)return;
+          const order=(window.__kimzCustomerOrders||[]).find(x=>x.id===track.dataset.trackOrder);if(!order)return;
           let dialog=document.getElementById('kimzOrderTrackingDialog');
           if(!dialog){
             dialog=document.createElement('dialog');dialog.id='kimzOrderTrackingDialog';dialog.className='kimz-tracking-dialog';
@@ -242,6 +244,12 @@
     if($('noOrders'))$('noOrders').style.display=list.length?'none':'block';
     const cards=document.querySelectorAll('#wallet .wallet-card');if(cards[0]?.querySelector('h2'))cards[0].querySelector('h2').textContent=money(wallet?.balance);if(cards[1]?.querySelector('h2'))cards[1].querySelector('h2').textContent=(tx||[]).length+' transactions';
     addPanel('wallet','Recent wallet transactions',['Type','Amount','Description','Date'],(tx||[]).map(t=>[statusText(t.transaction_type),money(t.amount),t.description,date(t.created_at)]));
+    if(!window.__kimzCustomerOrderRealtime){
+      window.__kimzCustomerOrderRealtime=sb.channel('kimz-customer-order-updates-'+user.id)
+        .on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:'customer_id=eq.'+user.id},()=>customer(user,profile))
+        .on('postgres_changes',{event:'*',schema:'public',table:'deliveries'},payload=>{const changed=payload.new||payload.old;if(changed?.order_id&&(window.__kimzCustomerOrders||[]).some(o=>o.id===changed.order_id))customer(user,profile);})
+        .subscribe();
+    }
     if($('profileForm')){const name=$('profileForm').querySelector('input');if(name&&profile.display_name)name.value=profile.display_name;}
   }
   async function transporter(user,profile){

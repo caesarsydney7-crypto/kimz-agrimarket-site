@@ -19,7 +19,7 @@
   function shell(){
     const nav=document.querySelector('.nav');
     nav.innerHTML='';
-    [['overview','▦','Overview'],['business','◒','Business analysis'],['farmers','♧','Farmer verification'],['products','▤','Product moderation'],['deliveries','⇢','Delivery operations'],['transporters','▣','Transporter verification'],['documents','▤','Farmer documents'],['quality','✧','Quality assurance'],['locations','⌖','Live user map'],['support','✉','Customer support'],['finance','◈','Financial overview'],['wallets','▱','Wallet oversight'],['payouts','↗','Farmer payouts'],['transporter-payouts','⇢','Transporter payouts'],['withdrawals','⇣','Customer withdrawals'],['refunds','↩','Refund requests'],['users','♙','User directory']].forEach(([id,icon,label])=>{
+    [['overview','▦','Overview'],['business','◒','Business analysis'],['farmers','♧','Farmer verification'],['products','▤','Product moderation'],['deliveries','⇢','Delivery operations'],['transporters','▣','Transporter verification'],['documents','▤','Farmer documents'],['quality','✧','Quality assurance'],['locations','⌖','Live user map'],['support','✉','Customer support'],['finance','◈','Financial overview'],['wallets','▱','Wallet oversight'],['payouts','↗','Farmer payouts'],['transporter-payouts','⇢','Transporter payouts'],['withdrawals','⇣','Customer withdrawals'],['refunds','↩','Refund requests'],['users','♙','User directory'],['launch','✓','Launch readiness']].forEach(([id,icon,label])=>{
       const b=document.createElement('button');b.type='button';b.dataset.adminPanel=id;b.innerHTML=`<span class="nav-icon">${icon}</span>${label}`;b.addEventListener('click',()=>showPanel(id));nav.appendChild(b);
     });
     const profile=document.querySelector('.admin-profile');
@@ -39,7 +39,33 @@
     const activeProducts=state.products.filter(x=>x.status==='active').length;
     const activeUsers=state.users.filter(x=>x.is_active).length;
     const header=(eyebrow,title,desc)=>`<div class="ka-head"><div><div class="ka-eyebrow">${eyebrow}</div><h1>${title}</h1><div class="ka-muted">${desc}</div></div></div>`;
-    if(state.active==='business'){
+    if(state.active==='launch'){
+      const counts=[
+        ['Farmer applications awaiting review',state.farmers.filter(x=>['pending','under_review'].includes(x.verification_status)).length,'farmers'],
+        ['Product listings awaiting moderation',state.products.filter(x=>x.status==='pending_review').length,'products'],
+        ['Delivery jobs awaiting assignment',state.deliveries.filter(x=>['pending_assignment','unassigned'].includes(x.status)).length,'deliveries'],
+        ['Open customer support cases',state.support.filter(x=>['open','in_review'].includes(x.status)).length,'support'],
+        ['Refund requests awaiting decision',state.refunds.filter(x=>['requested','external_failed'].includes(x.status)).length,'refunds'],
+        ['Farmer / transporter payouts awaiting action',state.payouts.filter(x=>['requested','processing'].includes(x.status)).length+state.transporterPayouts.filter(x=>['requested','processing'].includes(x.status)).length,'payouts'],
+        ['Payments recorded as failed',state.payments.filter(x=>['failed','error','cancelled'].includes(String(x.status||'').toLowerCase())).length,'finance'],
+        ['Orders awaiting payment',state.orders.filter(x=>x.status==='pending_payment').length,'finance']
+      ];
+      const rows=counts.map(x=>'<tr><td>'+escapeText(x[0])+'</td><td><strong>'+x[1]+'</strong></td><td>'+(x[1]?'<span class="ka-pill pending">Review</span>':'<span class="ka-pill approved">Clear</span>')+'</td><td><button class="ka-btn" data-go="'+x[2]+'">Open</button></td></tr>').join('');
+      const gates=[
+        ['Payment provider','BLOCKED','IntesaPay is still TEST-only. Live collection, provider settlement and live payout verification are not enabled.'],
+        ['Public policies','REVIEW REQUIRED','The policy summary is published, but legal entity details, official contact and Ugandan legal review must be completed.'],
+        ['Full purchase acceptance test','NOT VERIFIED','Run a complete customer-to-farmer-to-transporter order test using approved test credentials.'],
+        ['Refund and payout acceptance test','NOT VERIFIED','Test wallet refund, external TEST refund, farmer payout and transporter payout end to end.'],
+        ['Backup and recovery drill','NOT VERIFIED','Confirm a current backup and perform a documented restore test before public launch.'],
+        ['Mobile and browser acceptance','NOT VERIFIED','Test current Android phones, iPhone Safari, Chromebook/desktop, slow networks and interrupted checkout.']
+      ];
+      root.innerHTML=header('Release control · operational checklist','KIMZ Launch Readiness','A live pre-launch control panel. Clear operational queues and complete the release gates before accepting real customers.')+
+       '<div class="ka-error"><strong>LAUNCH STATUS: HOLD</strong><br>Online payments remain TEST-only. Do not announce live payment acceptance or invite the public to make real payments until provider onboarding, legal review and end-to-end acceptance testing are complete.</div>'+
+       '<div class="ka-toolbar"><button class="ka-refresh" data-refresh>↻ Refresh readiness checks</button><a class="ka-btn" href="policies.html" target="_blank" rel="noopener">Review policy page</a></div>'+
+       '<div class="ka-card"><strong>Operational queues</strong><p class="ka-muted">These counts are based on the administrator records loaded for this session. Select Open to resolve each queue.</p><div class="ka-table-wrap"><table class="ka-table"><thead><tr><th>Control</th><th>Count</th><th>Signal</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
+       '<div class="ka-card"><strong>Mandatory release gates</strong><p class="ka-muted">These are not automatically marked complete. An authorised person must verify each item with evidence.</p><div class="ka-table-wrap"><table class="ka-table"><thead><tr><th>Gate</th><th>Status</th><th>Required evidence / action</th></tr></thead><tbody>'+gates.map(x=>'<tr><td><strong>'+escapeText(x[0])+'</strong></td><td><span class="ka-pill pending">'+escapeText(x[1])+'</span></td><td style="white-space:normal;min-width:250px">'+escapeText(x[2])+'</td></tr>').join('')+'</tbody></table></div></div>'+
+       '<div class="ka-note"><strong>Release rule:</strong> keep the controlled pilot banner and TEST payment restriction in place until all mandatory gates are completed and the live provider has confirmed production credentials, callback verification, refunds and settlement arrangements. This dashboard does not itself certify legal, security or financial readiness.</div>';
+    } else if(state.active==='business'){
       const days=state.businessRange==='all'?null:Number(state.businessRange.replace('d',''));
       const now=new Date();const start=days?new Date(now.getTime()-days*86400000):new Date(0);
       const eligible=state.orders.filter(o=>!['pending_payment','cancelled','failed','expired','refunded'].includes(String(o.status||'').toLowerCase()));

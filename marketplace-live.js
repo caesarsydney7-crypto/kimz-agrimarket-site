@@ -184,7 +184,6 @@
         document.getElementById("kimzFarmStoreLocation").textContent = [farmer.district || product.district, farmer.region || product.region].filter(Boolean).join(" · ") || "Uganda";
         const target = document.getElementById("kimzFarmStoreProducts");
         target.replaceChildren(verificationLine);
-        target.replaceChildren();
         const listings = products.filter(item => farmerId && item.farmer_id === farmerId);
         const heading = element("p", "", listings.length + (listings.length === 1 ? " active listing" : " active listings") + " on KIMZ");
         heading.style.cssText = "font-size:11px;color:#788278;margin:0 0 4px";

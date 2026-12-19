@@ -13,7 +13,7 @@ begin
   return new;
  end if;
  if new.status is distinct from old.status then
-  v_title:=case new.status when 'pending_assignment' then 'Payment confirmed' when 'assigned' then 'Delivery assigned' when 'picked_up' then 'Order picked up' when 'in_transit' then 'Order on the way' when 'delivered' then 'Order delivered' when 'cancelled' then 'Order cancelled' when 'refunded' then 'Order refunded' else 'Order update' end;
+  v_title:=case new.status when 'paid' then 'Payment confirmed' when 'confirmed' then 'Order confirmed' when 'processing' then 'Farmer is preparing your order' when 'ready_for_dispatch' then 'Order ready for dispatch' when 'in_transit' then 'Order on the way' when 'delivered' then 'Order delivered' when 'cancelled' then 'Order cancelled' when 'refunded' then 'Order refunded' when 'disputed' then 'Order under review' else 'Order update' end;
   v_body:='Order '||new.order_number||' status changed to '||replace(new.status,'_',' ')||'.';
   v_event:='order:'||new.id::text||':status:'||new.status;
   insert into public.notifications(user_id,title,body,notification_type,reference_id,event_key) values(new.customer_id,v_title,v_body,'order',new.id,v_event) on conflict(user_id,event_key) where event_key is not null do nothing;
@@ -23,7 +23,6 @@ begin
  end if;
  return new;
 end $$;
-
 create or replace function public.kimz_notify_farmer_new_order()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_order public.orders%rowtype;

@@ -7,7 +7,7 @@
   const date = (v) => v ? new Date(v).toLocaleDateString('en-UG',{day:'2-digit',month:'short',year:'numeric'}) : '—';
   const nice = (v) => String(v || 'pending').replace(/_/g,' ').replace(/\b\w/g, c => c.toUpperCase());
   const escapeText = (v) => String(v ?? '—').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');
-  let state = { users:[], farmers:[], products:[], wallets:[], payments:[], payouts:[], refunds:[], orders:[], deliveries:[], transporters:[], documents:[], support:[], transporterPayouts:[], withdrawals:[], quality:[], active:'overview', search:'' };
+  let state = { users:[], farmers:[], products:[], wallets:[], payments:[], payouts:[], refunds:[], orders:[], deliveries:[], transporters:[], documents:[], support:[], transporterPayouts:[], withdrawals:[], quality:[], locations:[], active:'overview', search:'' };
 
   function style(){
     if($('kimzAdminStyles')) return;
@@ -18,7 +18,7 @@
   function shell(){
     const nav=document.querySelector('.nav');
     nav.innerHTML='';
-    [['overview','▦','Overview'],['farmers','♧','Farmer verification'],['products','▤','Product moderation'],['deliveries','⇢','Delivery operations'],['transporters','▣','Transporter verification'],['documents','▤','Farmer documents'],['quality','✧','Quality assurance'],['support','✉','Customer support'],['finance','◈','Financial overview'],['wallets','▱','Wallet oversight'],['payouts','↗','Farmer payouts'],['transporter-payouts','⇢','Transporter payouts'],['withdrawals','⇣','Customer withdrawals'],['refunds','↩','Refund requests'],['users','♙','User directory']].forEach(([id,icon,label])=>{
+    [['overview','▦','Overview'],['farmers','♧','Farmer verification'],['products','▤','Product moderation'],['deliveries','⇢','Delivery operations'],['transporters','▣','Transporter verification'],['documents','▤','Farmer documents'],['quality','✧','Quality assurance'],['locations','⌖','Live user map'],['support','✉','Customer support'],['finance','◈','Financial overview'],['wallets','▱','Wallet oversight'],['payouts','↗','Farmer payouts'],['transporter-payouts','⇢','Transporter payouts'],['withdrawals','⇣','Customer withdrawals'],['refunds','↩','Refund requests'],['users','♙','User directory']].forEach(([id,icon,label])=>{
       const b=document.createElement('button');b.type='button';b.dataset.adminPanel=id;b.innerHTML=`<span class="nav-icon">${icon}</span>${label}`;b.addEventListener('click',()=>showPanel(id));nav.appendChild(b);
     });
     const profile=document.querySelector('.admin-profile');
@@ -74,6 +74,13 @@
         `<div class="ka-grid"><div class="ka-card" style="grid-column:span 2"><strong>Operational alerts</strong><p class="ka-muted">Items that may need administrator attention.</p>${alerts.length?alerts.map(a=>`<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #edf0ed;font-size:11px"><span>${escapeText(a.label)}</span><button class="ka-btn" data-go="${a.go}">Open</button></div>`).join(''):'<div class="ka-empty">No outstanding alerts from the loaded records.</div>'}</div><div class="ka-card" style="grid-column:span 2"><strong>Marketplace health</strong><p class="ka-muted">Live catalogue and trust indicators.</p><div class="ka-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0">${stat('Farmers to review',pendingFarmers)}${stat('Listings to review',pendingProducts)}${stat('Low-stock listings',lowStock.length)}${stat('Quality inspections',state.quality.length)}</div></div></div>`+
         `<div class="ka-card"><div class="ka-toolbar"><div><strong>Recent orders</strong><div class="ka-muted">Latest orders in the current administrator data window.</div></div><button class="ka-refresh" data-go="finance">Open financial overview</button></div><div class="ka-table-wrap"><table class="ka-table"><thead><tr><th>Order</th><th>Status</th><th>Product value</th><th>Commission</th><th>Order total</th></tr></thead><tbody>${orderRows||'<tr><td colspan="5" class="ka-empty">No orders have been recorded yet.</td></tr>'}</tbody></table></div></div>`+
         `<div class="ka-note"><strong>Financial integrity:</strong> product sales value and commission are calculated from order records, not bank receipts. Pending-payment, failed, expired and cancelled orders are excluded from these totals. Payment provider settlement, live payouts and external refunds are not represented as completed unless their separate records confirm them.</div>`;
+    } else if(state.active==='locations'){
+      root.innerHTML=header('Consented location intelligence','Live user map','Only users who enabled location sharing and granted device permission appear here. Locations expire automatically after five minutes without an update.')+
+       '<div class="ka-grid">'+stat('Currently sharing',state.locations.length,'Consent enabled · fresh updates only')+stat('Customers sharing',state.locations.filter(x=>x.role==='customer').length)+stat('Farmers sharing',state.locations.filter(x=>x.role==='farmer').length)+stat('Transporters sharing',state.locations.filter(x=>x.role==='transporter').length)+'</div>'+
+       '<div class="ka-card"><div class="ka-toolbar"><strong>Live shared locations</strong><button class="ka-refresh" data-location-refresh>↻ Refresh locations</button></div><div id="kaLiveMap" style="height:420px;width:100%;border-radius:12px;background:#edf2ee;overflow:hidden;display:grid;place-items:center;color:#68786e;font-size:12px">Loading map…</div><div class="ka-muted" style="margin-top:8px">Map tiles © OpenStreetMap contributors. Location precision depends on each user's device and permission settings.</div></div>'+
+       '<div class="ka-card" style="margin-top:14px"><strong>People sharing location</strong><div class="ka-table-wrap"><table class="ka-table"><thead><tr><th>User</th><th>Role</th><th>Approx. accuracy</th><th>Last update</th><th>Coordinates</th></tr></thead><tbody id="kaLocationRows">'+(state.locations.map(x=>'<tr><td>'+escapeText(x.display_name||'KIMZ user')+'</td><td>'+escapeText(nice(x.role))+'</td><td>'+Math.round(Number(x.accuracy_m||0))+' m</td><td>'+escapeText(new Date(x.updated_at).toLocaleString())+'</td><td>'+Number(x.latitude).toFixed(5)+', '+Number(x.longitude).toFixed(5)+'</td></tr>').join('')||'<tr><td colspan="5" class="ka-empty">No users are currently sharing their location.</td></tr>')+'</tbody></table></div></div>'+
+       '<div class="ka-note">Privacy: this map is administrator-only. It does not show users who declined, disabled sharing, or whose updates expired. Do not use it to monitor users outside legitimate marketplace and delivery operations.</div>';
+      loadSharedLocations();
     } else if(state.active==='farmers'){
       const rows=state.farmers.filter(f=>!state.search||`${f.farm_name} ${f.region} ${f.district} ${f.contact_phone} ${f.display_name}`.toLowerCase().includes(state.search)).map(f=>`<tr><td><strong>${escapeText(f.farm_name)}</strong><div class="ka-muted">${escapeText(f.display_name||'')}</div></td><td>${escapeText(f.contact_phone||f.phone)}</td><td>${escapeText([f.district,f.region].filter(Boolean).join(', ')||'—')}</td><td>${status(f.verification_status)}</td><td>${date(f.submitted_at||f.created_at)}</td><td><div class="ka-actions">${f.verification_status!=='approved'?(f.identity_verified?`<button class="ka-btn good" data-action="farmer-approve" data-id="${f.farmer_id}">Approve</button>`:`<button class="ka-btn" disabled title="Approve the National ID document first">ID review required</button>`):''}${f.verification_status!=='under_review'?`<button class="ka-btn" data-action="farmer-review" data-id="${f.farmer_id}">Review</button>`:''}${f.verification_status!=='rejected'?`<button class="ka-btn bad" data-action="farmer-reject" data-id="${f.farmer_id}">Reject</button>`:''}${f.verification_status!=='suspended'?`<button class="ka-btn bad" data-action="farmer-suspend" data-id="${f.farmer_id}">Suspend</button>`:''}</div></td></tr>`).join('');
       root.innerHTML=header('Seller governance','Farmer verification','Check each farm application before allowing the account to publish marketplace products.')+
@@ -162,6 +169,27 @@
         `<div class="ka-grid">${stat('All accounts',state.users.length)}${stat('Customers',state.users.filter(x=>x.role==='customer').length)}${stat('Farmers',state.users.filter(x=>x.role==='farmer').length)}${stat('Transporters',state.users.filter(x=>x.role==='transporter').length)}</div><div class="ka-card"><div class="ka-toolbar"><input id="kaSearch" class="ka-input" placeholder="Search name, phone or role" value="${escapeText(state.search)}"><button class="ka-refresh" data-refresh>Refresh</button></div><div class="ka-table-wrap"><table class="ka-table"><thead><tr><th>Account name</th><th>Phone</th><th>Role</th><th>Account status</th><th>Joined</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="ka-empty">No accounts found.</td></tr>'}</tbody></table></div></div><div class="ka-note">Role changes and account suspension are intentionally not exposed in this browser console. Those actions require a separately audited, server-side identity-management workflow.</div>`;
     }
   }
+  let kaMap=null,kaMarkers=[];
+  async function loadSharedLocations(){
+    if(state.active!=='locations')return;
+    const {data,error}=await sb.rpc('get_kimz_active_shared_locations');
+    if(error){message('Could not load consented locations: '+error.message);return;}
+    state.locations=data||[];
+    const rows=$('kaLocationRows');
+    if(rows)rows.innerHTML=state.locations.map(x=>'<tr><td>'+escapeText(x.display_name||'KIMZ user')+'</td><td>'+escapeText(nice(x.role))+'</td><td>'+Math.round(Number(x.accuracy_m||0))+' m</td><td>'+escapeText(new Date(x.updated_at).toLocaleString())+'</td><td>'+Number(x.latitude).toFixed(5)+', '+Number(x.longitude).toFixed(5)+'</td></tr>').join('')||'<tr><td colspan="5" class="ka-empty">No users are currently sharing their location.</td></tr>';
+    const counts=[state.locations.length,state.locations.filter(x=>x.role==='customer').length,state.locations.filter(x=>x.role==='farmer').length,state.locations.filter(x=>x.role==='transporter').length];
+    document.querySelectorAll('#kaPanel .ka-stat strong').forEach((el,i)=>{if(counts[i]!==undefined)el.textContent=counts[i];});
+    const mapEl=$('kaLiveMap');if(!mapEl)return;
+    if(!window.L){
+      if(!document.getElementById('kaLeafletCss')){const css=document.createElement('link');css.id='kaLeafletCss';css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(css);}
+      await new Promise((resolve,reject)=>{const existing=document.getElementById('kaLeafletJs');if(existing){const poll=setInterval(()=>{if(window.L){clearInterval(poll);resolve();}},100);return;}const s=document.createElement('script');s.id='kaLeafletJs';s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});
+    }
+    if(!kaMap){mapEl.style.display='block';kaMap=L.map(mapEl).setView([1.3733,32.2903],6);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(kaMap);}
+    kaMarkers.forEach(m=>kaMap.removeLayer(m));kaMarkers=[];
+    state.locations.forEach(x=>{const m=L.marker([x.latitude,x.longitude]).addTo(kaMap).bindPopup('<strong>'+escapeText(x.display_name||'KIMZ user')+'</strong><br>'+escapeText(nice(x.role))+'<br>Accuracy: '+Math.round(Number(x.accuracy_m||0))+' m<br>Updated: '+escapeText(new Date(x.updated_at).toLocaleString()));kaMarkers.push(m);});
+    if(state.locations.length){kaMap.fitBounds(L.featureGroup(kaMarkers).getBounds().pad(.2),{maxZoom:13});}else kaMap.setView([1.3733,32.2903],6);
+    setTimeout(()=>kaMap&&kaMap.invalidateSize(),100);
+  }
   async function loadData(){
     const root=$('kaPanel');if(root)root.innerHTML='<div class="ka-card ka-empty">Loading secure marketplace records…</div>';
     const [u,f,p,w,tx,pr,o,rr,d,tp,docs,support,tpr,wr,qi]=await Promise.all([
@@ -239,6 +267,7 @@
       if(error){alert('Inspection could not be saved: '+error.message);button.disabled=false;button.textContent='Save inspection record';return;}
       form.reset();alert('KIMZ inspection record saved.');await loadData();
     });
+    $('kaPanel').addEventListener('click',e=>{if(e.target.closest('[data-location-refresh]'))loadSharedLocations();});
     $('kaPanel').addEventListener('input',e=>{if(e.target.id==='kaSearch'){state.search=e.target.value.toLowerCase();const pos=e.target.selectionStart;render();const n=$('kaSearch');if(n){n.focus();n.setSelectionRange(pos,pos);}}});
   }
   window.initKimzAdminConsole=async function(user,profile){

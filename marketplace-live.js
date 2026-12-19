@@ -296,7 +296,8 @@
             item.append(element("span","",label),element("strong","",value));
             facts.appendChild(item);
         });
-        document.getElementById("kimzQuickShare").onclick = () => shareProduct(product);\n        const buy = document.getElementById("kimzQuickBuy");
+        document.getElementById("kimzQuickShare").onclick = () => shareProduct(product);
+        const buy = document.getElementById("kimzQuickBuy");
         buy.disabled = stock <= 0 || (minimum > 0 && stock < minimum);
         buy.textContent = buy.disabled ? "Currently unavailable" : "Add to cart";
         buy.onclick = () => {

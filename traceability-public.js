@@ -9,15 +9,11 @@ function fact(label,value){const d=el('div','fact');d.append(el('small','',label
 function actionButton(label,kind,handler){const b=el('button','passport-action '+(kind||''),label);b.type='button';b.addEventListener('click',handler);return b;}
 async function start(){
  if(!sb||!token){root.replaceChildren(el('div','state','This batch passport link is invalid or incomplete.'));return;}
- const {data:b,error}=await sb.from('produce_batches').select('id,public_token,product_name,batch_reference,quantity,unit,harvest_date,district,region,quality_grade,notes,created_at,farmer_id,status').eq('public_token',token).eq('status','active').maybeSingle();
+ const {data:b,error}=await sb.rpc('get_kimz_public_batch_passport',{p_public_token:token});
  if(error||!b){root.replaceChildren(el('div','state','This batch passport could not be found, is no longer active, or is unavailable.'));document.getElementById('batchTitle').textContent='Passport unavailable';document.getElementById('batchSubtitle').textContent='Check the QR code or ask the farmer for a current passport link.';return;}
  document.getElementById('batchTitle').textContent=b.product_name;
  document.getElementById('batchSubtitle').textContent='Batch '+b.batch_reference+' · A recorded journey from '+b.district+', Uganda.';
- const [farmerResult,eventResult]=await Promise.all([
-  sb.from('farmer_profiles').select('farm_name,district,region').eq('farmer_id',b.farmer_id).maybeSingle(),
-  sb.from('produce_batch_events').select('event_type,description,location,event_at,created_at').eq('batch_id',b.id).order('event_at',{ascending:true})
- ]);
- const farm=farmerResult.data||{},events=eventResult.data||[];
+ const farm={farm_name:b.farm_name,region:b.farm_region},events=Array.isArray(b.events)?b.events:[];
  const current=events.length?labels[events[events.length-1].event_type]||'Journey update':'Passport created';
  const actions=el('div','passport-actions');
  actions.append(actionButton('Share passport','primary',async()=>{const url=location.href;if(navigator.share){try{await navigator.share({title:'KIMZ Produce Passport · '+b.product_name,text:'View the recorded journey for batch '+b.batch_reference,url});}catch(e){if(e.name!=='AbortError')alert('Sharing is unavailable. Use Copy link instead.');}}else{try{await navigator.clipboard.writeText(url);actions.querySelector('[data-copy-feedback]')?.remove();const note=el('span','passport-feedback','Link copied');note.dataset.copyFeedback='true';actions.append(note);}catch(_){window.prompt('Copy this passport link',url);}}}));

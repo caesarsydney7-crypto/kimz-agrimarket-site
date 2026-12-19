@@ -35,6 +35,59 @@
     const body=$('farmerWalletTransactions');if(body)body.innerHTML=(tx||[]).map(t=>`<tr><td>${safe(date(t.created_at))}</td><td>${safe(t.description||t.transaction_type)}</td><td>${safe(t.reference||'—')}</td><td>${money(t.amount)}</td></tr>`).join('');
     if($('farmerWalletEmpty'))$('farmerWalletEmpty').style.display=tx?.length?'none':'block';
   }
+  async function loadFarmerTransferRecipients(){
+    const select=$('farmerTransferRecipient');if(!select)return;
+    const search=$('farmerTransferSearch')?.value.trim()||'';
+    const status=$('farmerTransferRecipientStatus');
+    select.replaceChildren(new Option('Loading approved farmers…',''));
+    if(status)status.textContent='';
+    const {data,error}=await sb.rpc('list_kimz_farmer_transfer_recipients',{p_search:search||null});
+    select.replaceChildren();
+    if(error){
+      select.add(new Option('Farmer list unavailable',''));
+      if(status)status.textContent='Could not load farmers: '+error.message;
+      return;
+    }
+    if(!data?.length){
+      select.add(new Option('No matching approved farmers found',''));
+      if(status)status.textContent='Only active, verified KIMZ farmers with active wallets can receive transfers.';
+      return;
+    }
+    select.add(new Option('Select a recipient farmer',''));
+    data.forEach(f=>{
+      const label=(f.farm_name||'KIMZ farmer')+(f.district?' · '+f.district:'');
+      select.add(new Option(label,f.farmer_id));
+    });
+    if(status)status.textContent=data.length+' approved farmer'+(data.length===1?'':'s')+' available.';
+  }
+  async function farmerWalletTransfer(event){
+    event.preventDefault();
+    const form=event.currentTarget;
+    const button=$('farmerTransferSubmit');
+    const recipient=$('farmerTransferRecipient')?.value;
+    const amount=Number($('farmerTransferAmount')?.value);
+    const recipientLabel=$('farmerTransferRecipient')?.selectedOptions?.[0]?.textContent||'the selected farmer';
+    if(!recipient){message('farmerTransferMessage','Select a recipient farmer first.',true);return;}
+    if(!Number.isSafeInteger(amount)||amount<=0){message('farmerTransferMessage','Enter a valid whole amount in UGX.',true);return;}
+    if(!confirm('Send '+money(amount)+' to '+recipientLabel+'? This moves money from your available KIMZ wallet balance and cannot be cancelled after confirmation.'))return;
+    if(button){button.disabled=true;button.textContent='PROCESSING TRANSFER…';}
+    message('farmerTransferMessage','Processing your secure wallet transfer…');
+    const requestKey='farmer-transfer-'+crypto.randomUUID();
+    const {data,error}=await sb.rpc('transfer_kimz_farmer_wallet',{
+      p_recipient_farmer_id:recipient,
+      p_amount:amount,
+      p_request_key:requestKey
+    });
+    if(button){button.disabled=false;button.textContent='Review and Send Money';}
+    if(error||!data?.ok){
+      message('farmerTransferMessage','Transfer was not completed: '+(error?.message||data?.error||'Please try again.'),true);
+      return;
+    }
+    form.reset();
+    message('farmerTransferMessage',(data.duplicate?'This transfer request was already processed. ':'Transfer successful. ')+money(amount)+' was sent to '+recipientLabel+'. Reference: '+data.reference);
+    await loadFarmerWallet();
+    await loadFarmerTransferRecipients();
+  }
   async function deposit(event){
     event.preventDefault();
     const button=$('walletDepositSubmit');if(button)button.disabled=true;
@@ -163,6 +216,14 @@
     }
     if(hasFarmer&&p.role==='farmer'){
       $('withdrawalForm').addEventListener('submit',payout);
+      const farmerTransferForm=$('farmerTransferForm');
+      if(farmerTransferForm&&!farmerTransferForm.dataset.kimzBound){
+        farmerTransferForm.dataset.kimzBound='1';
+        farmerTransferForm.addEventListener('submit',farmerWalletTransfer);
+      }
+      $('farmerTransferSearchButton')?.addEventListener('click',loadFarmerTransferRecipients);
+      $('farmerTransferSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadFarmerTransferRecipients();}});
+      await loadFarmerTransferRecipients();
       await loadFarmerWallet();
     }
     if(hasTransporter&&p.role==='transporter'){

@@ -97,12 +97,17 @@
     const main = document.querySelector("main.main");
     const sidebar = document.querySelector(".sidebar");
     if (!main || !sidebar || $("notifications")) return;
-    const navButton = make("button", undefined, "nav-item");
-    navButton.type = "button";
-    navButton.dataset.section = "notifications";
-    navButton.innerHTML = '<span class="symbol">♧</span> Price & Stock Alerts <span id="kimzUnreadBadge" style="display:none;margin-left:6px;background:#b33;color:white;border-radius:20px;padding:2px 7px;font-size:10px"></span>';
-    const anchor = sidebar.querySelector('[data-section="orders"]');
-    if (anchor) anchor.after(navButton);
+    let navButton = sidebar.querySelector('[data-section="notifications"]');
+    if (!navButton) {
+      navButton = make("button", undefined, "nav-item");
+      navButton.type = "button";
+      navButton.dataset.section = "notifications";
+      navButton.innerHTML = '<span class="symbol">♧</span> Price & Stock Alerts <span id="kimzUnreadBadge" style="display:none;margin-left:6px;background:#b33;color:white;border-radius:20px;padding:2px 7px;font-size:10px"></span>';
+      const anchor = sidebar.querySelector('[data-section="orders"]');
+      if (anchor) anchor.after(navButton);
+    } else if (!$("kimzUnreadBadge")) {
+      navButton.insertAdjacentHTML("beforeend", ' <span id="kimzUnreadBadge" style="display:none;margin-left:6px;background:#b33;color:white;border-radius:20px;padding:2px 7px;font-size:10px"></span>');
+    }
     const section = make("section");
     section.id = "notifications";
     section.className = "content-section";

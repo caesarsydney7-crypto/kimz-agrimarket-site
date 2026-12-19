@@ -24,11 +24,11 @@ busy=true;$('placeOrder').disabled=true;$('placeOrder').textContent='VERIFYING S
 $('placeOrder').textContent='PROCESSING PAYMENT…';
 if(paymentMethod==='wallet'){
  const {data:paid,error:payError}=await sb.rpc('pay_kimz_order_from_wallet',{p_order_id:data.order_id});if(payError)throw payError;
- notice('Order '+data.order_number+' is paid using your KIMZ Wallet. Farmer earnings and the 20% KIMZ commission have been allocated automatically.','success');
+ notice('Order '+data.order_number+' is paid using your KIMZ Wallet. KIMZ has allocated each selling farmer’s 80% share to their pending wallet earnings and recorded its 20% commission. Farmer earnings become available after delivery.','success');
 }else{
  const {data:payment,error:payError}=await sb.functions.invoke('initiate-intesapay-payment',{body:{order_id:data.order_id,payment_method:paymentMethod,msisdn:phone}});
  if(payError||!payment?.ok)throw new Error(payment?.error||payError?.message||'Payment request could not be started. Your order remains awaiting payment.');
- notice('Order '+data.order_number+' created. Approve the '+(paymentMethod==='mtn_momo'?'MTN':'Airtel')+' payment prompt on your phone. KIMZ will mark the order paid only after IntesaPay confirms it. Reference: '+payment.reference,'success');
+ notice('Order '+data.order_number+' created. Approve the '+(paymentMethod==='mtn_momo'?'MTN':'Airtel')+' TEST payment prompt on your phone. After IntesaPay confirms payment, KIMZ will allocate each selling farmer’s 80% share to pending wallet earnings and record its 20% commission. Farmer earnings become available after delivery. Reference: '+payment.reference,'success');
 }
 localStorage.removeItem(KEY);localStorage.removeItem(IDEM);cart=[];renderCart();$('placeOrder').textContent='ORDER SUBMITTED';const done=document.createElement('a');done.href='customer.html';done.textContent='View your orders and wallet →';done.style.cssText='display:block;margin-top:16px;color:#1d6045;font-weight:800';$('placeOrder').after(done);
 }catch(err){notice(err.message||'Order/payment could not be completed. If an order was created, it may remain pending payment. Refresh the wallet or orders page before retrying.');$('placeOrder').disabled=false;$('placeOrder').textContent='TRY AGAIN';}finally{busy=false;}});

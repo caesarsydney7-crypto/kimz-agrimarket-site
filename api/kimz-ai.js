@@ -5,8 +5,8 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
-  const key = process.env.AI_GATEWAY_API_KEY;
-  if (!key) return res.status(503).json({ error: "KIMZ AI is being connected. Please try again shortly." });
+  const key = process.env.AI_GATEWAY_API_KEY || req.headers["x-vercel-oidc-token"];
+  if (!key) return res.status(503).json({ error: "KIMZ AI authentication is not available on this deployment yet." });
   const body = req.body || {};
   const messages = Array.isArray(body.messages) ? body.messages : [];
   if (!messages.length || messages.length > 12) return res.status(400).json({ error: "Please send a shorter conversation." });

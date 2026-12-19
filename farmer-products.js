@@ -41,38 +41,27 @@
     box.textContent = message;
   }
   function safeCell(tr, value) { const td = document.createElement('td'); td.textContent = value == null || value === '' ? '—' : String(value); tr.appendChild(td); return td; }
-  function imageFiles() { return Array.from($('newProductImages')?.files || []); }
-  function validImages(files) {
-    if (files.length > 5) return 'Choose no more than five images.';
-    const allowed = ['image/jpeg','image/png','image/webp'];
-    if (files.some(file => !allowed.includes(file.type))) return 'Only JPEG, PNG and WebP images are accepted.';
-    if (files.some(file => file.size > 5 * 1024 * 1024)) return 'Each image must be 5 MB or smaller.';
-    return '';
+  const PRODUCT_IMAGES = {
+    'fresh-produce':'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80',
+    'grains-cereals':'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80',
+    'livestock':'https://images.unsplash.com/photo-1516467508483-a7212fbbe31a?auto=format&fit=crop&w=900&q=80',
+    'fish-seafood':'https://images.unsplash.com/photo-1510130387422-82bed34b37e9?auto=format&fit=crop&w=900&q=80',
+    'dairy-eggs':'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=900&q=80',
+    'poultry':'https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=900&q=80',
+    'farm-inputs':'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=80',
+    'processed-foods':'https://images.unsplash.com/photo-1608198093002-ad4e005484a0?auto=format&fit=crop&w=900&q=80'
+  };
+  function selectedProductImage() {
+    const name = ($('newProductName')?.value || '').toLowerCase();
+    const category = categories.find(c => c.id === $('newProductCategory')?.value);
+    const slug = category?.slug || 'fresh-produce';
+    const fruitWords = /mango|pineapple|avocado|pawpaw|papaya|watermelon|passion|orange|lemon|lime|guava|jackfruit|coconut|strawberr|grape|banana|matooke/;
+    if (fruitWords.test(name)) return 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=900&q=80';
+    return PRODUCT_IMAGES[slug] || PRODUCT_IMAGES['fresh-produce'];
   }
   function previewImages() {
-    const wrap = $('productImagePreview'); if (!wrap) return; wrap.replaceChildren();
-    imageFiles().forEach(file => { const img = document.createElement('img'); img.alt = file.name; img.style.cssText = 'width:78px;height:68px;object-fit:cover;border-radius:8px;border:1px solid #ddd'; img.src = URL.createObjectURL(file); wrap.appendChild(img); });
-  }
-  async function uploadProductImages(productId, files, productName) {
-    const uploaded = [];
-    for (let index = 0; index < files.length; index++) {
-      const file = files[index];
-      const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
-      const path = farmerId + '/' + productId + '/' + crypto.randomUUID() + '.' + ext;
-      const { error: uploadError } = await sb.storage.from('product-images').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
-      if (uploadError) {
-        if (uploaded.length) await sb.storage.from('product-images').remove(uploaded.map(item => item.path));
-        if (uploaded.length) await sb.from('product_images').delete().in('id', uploaded.map(item => item.id));
-        throw new Error('Image upload failed: ' + uploadError.message);
-      }
-      const { data: row, error: rowError } = await sb.from('product_images').insert({ product_id: productId, storage_path: path, alt_text: productName + ' product photograph ' + (index + 1), sort_order: index }).select('id').single();
-      if (rowError) {
-        await sb.storage.from('product-images').remove([path]);
-        if (uploaded.length) { await sb.storage.from('product-images').remove(uploaded.map(item => item.path)); await sb.from('product_images').delete().in('id', uploaded.map(item => item.id)); }
-        throw new Error('Image record could not be saved: ' + rowError.message);
-      }
-      uploaded.push({ path, id: row.id });
-    }
+    const image = $('catalogueProductImage');
+    if (image) { image.src = selectedProductImage(); image.alt = ($('newProductName')?.value || 'Selected') + ' catalogue photograph'; }
   }
   function render() {
     const body = $('productRows');
@@ -142,9 +131,6 @@
     const stock = Number($('newProductStock').value);
     const category = categories.find(c => c.id === $('newProductCategory').value);
     if (!name || !category || !Number.isFinite(price) || price <= 0 || !Number.isFinite(stock) || stock < 0) { notice('Check the product name, category, price and stock quantity.'); return; }
-    const files = imageFiles();
-    const imageError = validImages(files);
-    if (imageError) { notice(imageError); return; }
     const district = $('newProductLocation').value.trim() || null;
     const slugBase = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 55) || 'product';
     const slug = slugBase + '-' + crypto.randomUUID().slice(0, 8);
@@ -159,10 +145,7 @@
     };
     const { data: created, error } = await sb.from('products').insert(payload).select('id').single();
     if (error) { if (button) { button.disabled = false; button.textContent = 'Save Listing'; } notice('Could not save product: ' + error.message); return; }
-    try {
-      if (files.length) { if (button) button.textContent = 'Uploading photographs…'; await uploadProductImages(created.id, files, name); }
-    } catch (uploadError) {
-      if (button) { button.disabled = false; button.textContent = 'Save Listing'; }
+    if (button) { button.disabled = false; button.textContent = 'Save Listing'; }
       notice('Your product listing was saved as pending review, but its photographs were not fully uploaded. ' + uploadError.message + ' You can delete this draft and submit again.');
       await refresh(); return;
     }
@@ -285,7 +268,9 @@
       select.replaceChildren();
       categories.forEach(c => { const option = document.createElement('option'); option.value = c.id; option.textContent = c.name; select.appendChild(option); });
     }
-    $('newProductImages')?.addEventListener('change', previewImages);
+    $('newProductName')?.addEventListener('input', previewImages);
+    $('newProductCategory')?.addEventListener('change', previewImages);
+    previewImages();
     const form = $('productForm');
     if (form && !form.dataset.kimzLive) { form.dataset.kimzLive = '1'; form.addEventListener('submit', submitProduct, true); }
     const addButton = document.querySelector('#products .section-heading button');

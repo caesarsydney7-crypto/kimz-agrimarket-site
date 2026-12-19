@@ -226,3 +226,11 @@ begin
 end; $$;
 drop trigger if exists finalize_kimz_auction_award on public.auction_bids;
 create trigger finalize_kimz_auction_award before update of status on public.auction_bids for each row execute function private.finalize_kimz_auction_award();
+
+-- Keep these private workflows unavailable to anonymous users at the SQL privilege layer.
+revoke all on public.kimz_staff_roles,public.kimz_admin_audit_log,public.warehouse_locations,public.warehouse_inventory,public.business_accounts,public.business_purchase_orders,public.auction_listings,public.auction_bids,public.kimz_disputes from anon,public;
+grant select,insert,update,delete on public.kimz_staff_roles,public.warehouse_locations,public.warehouse_inventory,public.business_accounts,public.business_purchase_orders,public.auction_listings,public.auction_bids,public.kimz_disputes to authenticated;
+grant select on public.kimz_admin_audit_log to authenticated;
+revoke all on function private.capture_kimz_enterprise_audit() from public,anon,authenticated;
+revoke all on function private.validate_kimz_auction_bid() from public,anon,authenticated;
+revoke all on function private.finalize_kimz_auction_award() from public,anon,authenticated;

@@ -235,15 +235,17 @@ tbody tr:last-child td{border:0}
 
 <section class="section" id="payouts">
  <div class="heading"><div><h2>Payout Management</h2><p>Manage eligible transporter settlements.</p></div></div>
- <div class="notice">Transporter settlement is not enabled in this release. Contact KIMZ operations for settlement arrangements.</div>
+ <div class="notice">Request a payout from your available KIMZ wallet balance. Minimum UGX 5,000. Payouts are manually executed by KIMZ after review; do not submit another request while one is pending.</div>
  <div class="panel">
   <form id="payoutForm" class="form-grid">
-   <div class="field"><label>Requested amount (UGX)</label><input id="payoutAmount" type="number" min="1" required placeholder="Enter amount"></div>
-   <div class="field"><label>Payout channel</label><select id="payoutChannel"><option>MTN Mobile Money</option><option>Airtel Money</option><option>Bank Transfer</option></select></div>
+   <div class="field"><label>Requested amount (UGX)</label><input id="payoutAmount" type="number" min="5000" step="1" required placeholder="Minimum UGX 5,000"></div>
+   <div class="field"><label>Payout channel</label><select id="payoutChannel"><option value="mtn_momo">MTN Mobile Money</option><option value="airtel_money">Airtel Money</option><option value="bank_transfer">Bank Transfer</option></select></div>
    <div class="field full"><label>Registered payout destination</label><input id="payoutDestination" required placeholder="Phone number or bank details"></div>
    <div class="field full"><button class="primary" type="submit">Submit Payout Request</button></div>
   </form>
+  <div id="transporterPayoutMessage" class="notice" role="status" aria-live="polite"></div>
  </div>
+ <div class="panel" style="margin-top:16px"><h3>My payout requests</h3><div id="transporterPayoutHistory">Loading payout history…</div></div>
 </section>
 
 <section class="section" id="verification">

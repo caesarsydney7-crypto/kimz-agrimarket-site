@@ -55,13 +55,13 @@ async function drawInbox(){
  renderContacts(current);
 }
 function renderContacts(query){
- const inbox=$('kimzSupportInbox'),old=inbox.querySelectorAll('button');old.forEach(b=>b.remove());
+ const inbox=$('kimzSupportInbox'),old=inbox.querySelectorAll('button');old.forEach(b=>b.remove());inbox.querySelector('#kimzInboxNone')?.remove();
  const q=String(query||'').toLowerCase();
  const filtered=conversations.filter(c=>(c.personName+' '+c.personRole+' '+c.subject).toLowerCase().includes(q));
  if(!filtered.length){const empty=document.createElement('div');empty.id='kimzInboxNone';empty.style.cssText='padding:22px 14px;color:#77837a;font-size:12px;text-align:center';empty.textContent=conversations.length?'No matching contacts.':'No messages yet.';inbox.appendChild(empty);return;}
  filtered.forEach(c=>{
   const b=document.createElement('button');b.className=c.id===activeId?'active':'';
-  b.innerHTML='<span class="kimz-chat-avatar">'+safe(initials(c.personName))+'</span><span class="kimz-inbox-copy"><span class="kimz-inbox-name">'+safe(c.personName)+'</span><span class="kimz-inbox-preview">'+safe(c.personRole)+' · '+safe(c.lastMessage||c.subject)+'</span></span><span class="kimz-inbox-time">'+(c.lastAt?stamp(c.lastAt):'')+'</span>';
+  b.innerHTML='<span class="kimz-chat-avatar">'+safe(initials(c.personName))+'</span><span class="kimz-inbox-copy"><span class="kimz-inbox-name">'+safe(c.personName)+'</span><span class="kimz-inbox-preview">'+safe(c.personRole)+' · '+safe(c.lastMessage||c.subject)+'</span></span><span style="display:flex;flex-direction:column;align-items:center;gap:3px"><span class="kimz-inbox-time">'+(c.lastAt?stamp(c.lastAt):'')+'</span>'+(c.unreadCount?'<span class="kimz-unread-count" aria-label="'+c.unreadCount+' unread messages">'+(c.unreadCount>99?'99+':c.unreadCount)+'</span>':'')+'</span>';
   b.addEventListener('click',()=>openConversation(c.id));inbox.appendChild(b);
  });
 }
@@ -73,7 +73,7 @@ async function loadConversations(){
  const ids=[...new Set(conversations.map(c=>c.customer_id))];
  const [profiles,messages]=await Promise.all([
   sb.from('profiles').select('id,display_name,role').in('id',ids),
-  sb.from('support_messages').select('conversation_id,message,created_at').in('conversation_id',conversations.map(c=>c.id)).order('created_at',{ascending:false})
+  sb.from('support_messages').select('conversation_id,message,created_at,sender_id,read_at').in('conversation_id',conversations.map(c=>c.id)).order('created_at',{ascending:false})
  ]);
  if(profiles.error){status('Could not load contact names: '+profiles.error.message);return;}
  const pmap=new Map((profiles.data||[]).map(p=>[p.id,p]));

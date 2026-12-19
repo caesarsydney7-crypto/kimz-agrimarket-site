@@ -88,9 +88,19 @@ async function loadMessages(){
  if(!activeId)return;
  const c=activeConversation();
  if(c)$('kimzSupportSubject').textContent=role==='admin'?c.personName+' · '+c.personRole:c.subject+' · '+c.status;
- const {data,error}=await sb.from('support_messages').select('id,sender_id,message,created_at').eq('conversation_id',activeId).order('created_at',{ascending:true});
+ const {data,error}=await sb.from('support_messages').select('id,sender_id,message,created_at,delivered_at,read_at').eq('conversation_id',activeId).order('created_at',{ascending:true});
  if(error){status('Could not load messages: '+error.message);return;}
- $('kimzSupportMessages').innerHTML=(data||[]).map(m=>'<div class="kimz-chat-bubble '+(m.sender_id===user.id?'mine':'')+'">'+safe(m.message)+'<small>'+(m.sender_id===user.id?'You':role==='admin'?(c?.personName||'Customer / farmer'):'KIMZ Admin')+' · '+stamp(m.created_at)+'</small></div>').join('')||'<div id="kimzSupportEmpty">No messages yet. Send a message to begin.</div>';
+ const incoming=(data||[]).filter(m=>m.sender_id!==user.id);
+ if(incoming.length){
+  const ids=incoming.map(m=>m.id),now=new Date().toISOString();
+  await sb.from('support_messages').update({delivered_at:now}).in('id',ids).is('delivered_at',null);
+  if(box.classList.contains('open'))await sb.from('support_messages').update({read_at:now,delivered_at:now}).in('id',ids).is('read_at',null);
+ }
+ $('kimzSupportMessages').innerHTML=(data||[]).map(m=>{
+  const mine=m.sender_id===user.id,read=!!m.read_at,delivered=!!m.delivered_at;
+  const receipt=mine?'<span title="'+(read?'Read':delivered?'Delivered':'Sent')+'" style="color:'+(read?'#1687d9':'#7b8980')+';font-weight:800;margin-left:5px">'+(delivered?'✓✓':'✓')+'</span>':'';
+  return '<div class="kimz-chat-bubble '+(mine?'mine':'')+'">'+safe(m.message)+'<small>'+(mine?'You':role==='admin'?(c?.personName||'Customer / farmer'):'KIMZ Admin')+' · '+stamp(m.created_at)+receipt+'</small></div>';
+ }).join('')||'<div id="kimzSupportEmpty">No messages yet. Send a message to begin.</div>';
  $('kimzSupportMessages').scrollTop=$('kimzSupportMessages').scrollHeight;
 }
 async function openConversation(id){activeId=id;await drawInbox();await loadMessages();}

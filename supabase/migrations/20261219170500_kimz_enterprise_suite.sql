@@ -166,3 +166,33 @@ begin
 end; $$;
 drop trigger if exists validate_kimz_auction_bid on public.auction_bids;
 create trigger validate_kimz_auction_bid before insert on public.auction_bids for each row execute function private.validate_kimz_auction_bid();
+
+-- Consolidate insert policies to keep each access path simple and avoid permissive-policy overhead.
+drop policy if exists business_accounts_admin_insert on public.business_accounts;
+drop policy if exists business_accounts_owner_insert on public.business_accounts;
+create policy business_accounts_insert on public.business_accounts for insert to authenticated
+with check (((user_id=(select auth.uid())) and status='pending' and credit_terms_days=0) or (select private.is_kimz_admin()));
+drop policy if exists business_po_admin_insert on public.business_purchase_orders;
+drop policy if exists business_po_owner_insert on public.business_purchase_orders;
+create policy business_po_insert on public.business_purchase_orders for insert to authenticated
+with check (((customer_id=(select auth.uid())) and exists(select 1 from public.business_accounts a where a.id=business_account_id and a.user_id=(select auth.uid()) and a.status='approved') and status='submitted') or (select private.is_kimz_admin()));
+drop policy if exists auction_admin_insert on public.auction_listings;
+drop policy if exists auction_farmer_insert on public.auction_listings;
+create policy auction_listing_insert on public.auction_listings for insert to authenticated
+with check (((seller_id=(select auth.uid())) and exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='farmer') and status='scheduled') or (select private.is_kimz_admin()));
+drop policy if exists disputes_admin_insert on public.kimz_disputes;
+drop policy if exists disputes_owner_insert on public.kimz_disputes;
+create policy disputes_insert on public.kimz_disputes for insert to authenticated
+with check (((opened_by=(select auth.uid())) and status='open' and priority='normal' and assigned_to is null and resolution is null) or (select private.is_kimz_admin()));
+
+create index if not exists kimz_audit_actor_idx on public.kimz_admin_audit_log(actor_id,created_at desc);
+create index if not exists kimz_staff_assigned_by_idx on public.kimz_staff_roles(assigned_by);
+create index if not exists warehouse_created_by_idx on public.warehouse_locations(created_by);
+create index if not exists warehouse_inventory_product_idx on public.warehouse_inventory(product_id);
+create index if not exists business_po_customer_idx on public.business_purchase_orders(customer_id,created_at desc);
+create index if not exists auction_seller_idx on public.auction_listings(seller_id);
+create index if not exists auction_product_idx on public.auction_listings(product_id);
+create index if not exists auction_bidder_idx on public.auction_bids(bidder_id);
+create index if not exists kimz_disputes_opener_idx on public.kimz_disputes(opened_by,created_at desc);
+create index if not exists kimz_disputes_order_idx on public.kimz_disputes(order_id);
+create index if not exists kimz_disputes_assignee_idx on public.kimz_disputes(assigned_to);

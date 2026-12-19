@@ -212,8 +212,10 @@
           const stages=[
             {key:'placed',label:'Order placed',detail:'KIMZ received your order.',done:true,time:order.created_at},
             {key:'paid',label:'Payment confirmed',detail:'Payment has been confirmed.',done:!['pending_payment','payment_pending'].includes(String(order.status).toLowerCase()),time:null},
+            {key:'preparing',label:'Farmer preparing order',detail:'The order is being prepared for collection.',done:['processing','ready_for_pickup','assigned','picked_up','in_transit','delivered','completed'].includes(String(order.status).toLowerCase())||!!d.assigned_at,time:null},
             {key:'assigned',label:'Delivery arranged',detail:'A delivery partner has been assigned.',done:!!d.assigned_at,time:d.assigned_at},
             {key:'picked',label:'Picked up',detail:'Your goods have left the collection point.',done:!!d.picked_up_at,time:d.picked_up_at},
+            {key:'transit',label:'On the way',detail:'Your delivery is travelling to the destination.',done:['in_transit','delivered','completed'].includes(status),time:status==='in_transit'?d.picked_up_at:null},
             {key:'delivered',label:'Delivered',detail:'Your order has been marked as delivered.',done:!!d.delivered_at||['delivered','completed'].includes(status),time:d.delivered_at}
           ];
           const current=stages.findIndex(s=>!s.done);

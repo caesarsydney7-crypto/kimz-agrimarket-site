@@ -177,6 +177,7 @@
     if(refundResult.error)showError('Refund request status could not be loaded: '+refundResult.error.message);
     window.__kimzCustomerOrders=list;
     const recent=clear('recentOrders');if(recent)list.slice(0,5).forEach(o=>{const tr=document.createElement('tr');[o.order_number,date(o.created_at),money(o.total_amount),statusText(o.status)].forEach(v=>cell(tr,v));const td=document.createElement('td');const track=document.createElement('button');track.type='button';track.className='secondary-btn';track.textContent='Track order';track.dataset.trackOrder=o.id;track.style.cssText='padding:7px 10px;font-size:11px';td.appendChild(track);tr.appendChild(td);recent.appendChild(tr);});
+    if(recent&&!recent.dataset.trackingBound){recent.dataset.trackingBound='true';recent.addEventListener('click',e=>{const b=e.target.closest('[data-track-order]');if(!b)return;const target=document.querySelector('#allOrders [data-track-order="'+b.dataset.trackOrder+'"]');target?.click();});}
     const all=clear('allOrders');if(all)list.forEach(o=>{
       const tr=document.createElement('tr');
       const names=(o.order_items||[]).map(i=>i.product_name_snapshot+' × '+i.quantity).join(', ')||'Order items';

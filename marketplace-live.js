@@ -41,7 +41,19 @@
 
             const imageWrap = element("div", "market-image");
             const image = element("img");
-            image.src = product.image_url || "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80";
+            const categorySlug = product.category?.slug || 'fresh-produce';
+            const categoryImages = {
+                'fresh-produce':'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80',
+                'grains-cereals':'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80',
+                'livestock':'https://images.unsplash.com/photo-1516467508483-a7212fbbe31a?auto=format&fit=crop&w=900&q=80',
+                'fish-seafood':'https://images.unsplash.com/photo-1510130387422-82bed34b37e9?auto=format&fit=crop&w=900&q=80',
+                'dairy-eggs':'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=900&q=80',
+                'poultry':'https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=900&q=80',
+                'farm-inputs':'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=80',
+                'processed-foods':'https://images.unsplash.com/photo-1608198093002-ad4e005484a0?auto=format&fit=crop&w=900&q=80'
+            };
+            const fruitMatch = /mango|pineapple|avocado|pawpaw|papaya|watermelon|passion|orange|lemon|lime|guava|jackfruit|coconut|strawberr|grape|banana|matooke/i.test(product.name);
+            image.src = product.image_url || (fruitMatch ? 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=900&q=80' : (categoryImages[categorySlug] || categoryImages['fresh-produce']));
             image.alt = product.name;
             image.loading = "lazy";
             imageWrap.append(image, element("span", "product-status", (product.category?.name || "AGRICULTURE").toUpperCase()));

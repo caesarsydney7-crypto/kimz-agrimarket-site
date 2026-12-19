@@ -715,3 +715,34 @@ html, body { max-width: 100%; overflow-x: hidden; }
     opacity: .55;
     cursor: not-allowed;
 }
+
+
+/* CUSTOMER ORDER TRACKING DIALOG */
+.kimz-tracking-dialog {
+    width: min(560px, calc(100% - 28px));
+    max-width: 560px;
+    max-height: min(82vh, 760px);
+    padding: 25px;
+    border: 1px solid #e7e5dc;
+    border-radius: 16px;
+    color: #17221c;
+    background: #fff;
+    box-shadow: 0 25px 90px rgba(8,32,23,.25);
+}
+.kimz-tracking-dialog::backdrop { background: rgba(8,25,18,.58); backdrop-filter: blur(3px); }
+.kimz-tracking-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding-bottom:17px; border-bottom:1px solid #e7e5dc; }
+.kimz-tracking-head small { color:#b99a62; font-size:9px; font-weight:800; letter-spacing:2px; }
+.kimz-tracking-head h2 { margin:5px 0 0; color:#102b22; font:600 25px Georgia,serif; }
+.kimz-tracking-close { width:36px; height:36px; border:1px solid #e7e5dc; border-radius:50%; background:#f7f6f1; color:#102b22; font-size:24px; line-height:1; }
+.kimz-tracking-summary { margin:17px 0; padding:12px 14px; border-radius:8px; background:#f2f5f0; color:#244d3c; font-size:12px; font-weight:700; overflow-wrap:anywhere; }
+.kimz-tracking-cancelled { color:#8a3434; font-size:12px; padding:10px 0; }
+.kimz-tracking-timeline { list-style:none; margin:22px 0 4px; padding:0 0 0 8px; }
+.kimz-tracking-timeline li { position:relative; display:flex; flex-direction:column; gap:4px; min-height:70px; padding:0 0 20px 32px; border-left:2px solid #e4e8e2; }
+.kimz-tracking-timeline li:last-child { border-left-color:transparent; min-height:42px; }
+.kimz-tracking-timeline li::before { content:""; position:absolute; left:-8px; top:1px; width:12px; height:12px; border:2px solid #cfd8cf; border-radius:50%; background:#fff; }
+.kimz-tracking-timeline li.done::before { background:#286448; border-color:#286448; box-shadow:inset 0 0 0 3px #fff; }
+.kimz-tracking-timeline li.current::before { border-color:#b99a62; box-shadow:0 0 0 4px #f4ecda; }
+.kimz-tracking-timeline strong { color:#173d30; font-size:13px; }
+.kimz-tracking-timeline span { color:#69756d; font-size:11px; }
+.kimz-tracking-timeline small { color:#929b94; font-size:10px; }
+@media(max-width:480px) { .kimz-tracking-dialog { padding:19px; } .kimz-tracking-head h2 { font-size:21px; } }

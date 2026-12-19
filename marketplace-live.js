@@ -37,6 +37,7 @@
             card.dataset.price = String(product.price);
             card.dataset.name = product.name.toLowerCase();
             card.dataset.category = product.category?.slug || "";
+            card.dataset.stock = String(Number(product.stock_quantity) || 0);
 
             const imageWrap = element("div", "market-image");
             const image = element("img");
@@ -46,20 +47,37 @@
             imageWrap.append(image, element("span", "product-status", (product.category?.name || "AGRICULTURE").toUpperCase()));
 
             const info = element("div", "market-info");
+            const farmerName = product.farmer?.farm_name || "Verified KIMZ farmer";
+            const location = [product.district || product.farmer?.district, product.region || product.farmer?.region].filter(Boolean).join(" · ");
+            const stock = Math.max(0, Number(product.stock_quantity) || 0);
+            const minimum = Math.max(0, Number(product.minimum_order_quantity) || 0);
+            const stockLabel = stock <= 0 ? "Currently unavailable" : "Available: " + new Intl.NumberFormat("en-UG").format(stock) + " " + product.unit;
+            const stockClass = stock <= 0 ? "kimz-stock-out" : "kimz-stock-in";
             info.append(
                 element("span", "market-category", (product.category?.name || "AGRICULTURE").toUpperCase()),
                 element("h3", "", product.name),
-                element("p", "product-farmer", [product.farmer?.farm_name, product.district || product.farmer?.district, product.region || product.farmer?.region].filter(Boolean).join(" · ") || "Verified KIMZ farmer"),
-                element("p", "product-description", product.description || "Quality agricultural produce from a verified KIMZ farmer.")
+                element("p", "product-farmer", "✓ Verified farmer · " + farmerName + (location ? " · " + location : "")),
+                element("p", "product-description", product.description || "Quality agricultural produce from a verified KIMZ farmer."),
+                element("div", "kimz-product-meta", stockLabel + (minimum > 0 ? " · Minimum order " + new Intl.NumberFormat("en-UG").format(minimum) + " " + product.unit : ""))
             );
+            const stockMeta = info.querySelector(".kimz-product-meta");
+            stockMeta.classList.add(stockClass);
+            stockMeta.setAttribute("aria-label", stockLabel);
 
             const purchase = element("div", "product-purchase");
             const price = element("strong", "market-price", money(product.price) + " ");
             price.append(element("small", "market-unit", "/ " + product.unit));
-            const add = element("button", "", "Add to Cart +");
+            const add = element("button", "", stock <= 0 ? "Out of Stock" : "Add to Cart +");
             add.type = "button";
+            add.disabled = stock <= 0 || (minimum > 0 && stock < minimum);
+            if (add.disabled) {
+                add.setAttribute("aria-label", product.name + " is currently unavailable");
+                add.style.opacity = ".55";
+                add.style.cursor = "not-allowed";
+            }
             add.addEventListener("click", () => {
-                if (typeof window.addToCart === "function") window.addToCart({ id: product.id, name: product.name, price: Number(product.price), unit: product.unit });
+                if (add.disabled) return;
+                if (typeof window.addToCart === "function") window.addToCart({ id: product.id, name: product.name, price: Number(product.price), unit: product.unit, minimum_order_quantity: minimum, available_stock: stock });
             });
             purchase.append(price, add);
             info.appendChild(purchase);
@@ -110,7 +128,7 @@
         list.setAttribute("aria-busy", "true");
         const { data, error } = await client
             .from("products")
-            .select("id,name,description,price,unit,region,district,category:categories(name,slug),farmer:farmer_profiles(farm_name,region,district),images:product_images(storage_path,alt_text,sort_order)")
+            .select("id,name,description,price,unit,stock_quantity,minimum_order_quantity,region,district,category:categories(name,slug),farmer:farmer_profiles(farm_name,region,district),images:product_images(storage_path,alt_text,sort_order)")
             .eq("status", "active")
             .order("created_at", { ascending: false });
 

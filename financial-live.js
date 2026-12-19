@@ -50,6 +50,38 @@
     $('walletDepositForm')?.reset();
     await loadCustomerWallet();
   }
+  async function loadCustomerWithdrawals(){
+    const box=$('customerWithdrawalHistory');if(!box)return;
+    const {data,error}=await sb.from('wallet_withdrawal_requests').select('id,amount,payout_method,status,created_at,admin_note').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(20);
+    if(error){box.textContent='Withdrawal history unavailable: '+error.message;return;}
+    box.replaceChildren();
+    if(!data?.length){box.textContent='No withdrawal requests yet.';return;}
+    data.forEach(x=>{const p=document.createElement('p');p.textContent=money(x.amount)+' · '+x.payout_method.replace(/_/g,' ')+' · '+x.status.toUpperCase()+' · '+date(x.created_at)+(x.admin_note?' · '+x.admin_note:'');box.append(p);});
+  }
+  async function customerWithdrawal(event){
+    event.preventDefault();const form=event.currentTarget;const button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='SUBMITTING…';}
+    const amount=Number($('customerWithdrawAmount')?.value);const method=$('customerWithdrawMethod')?.value;const destination=$('customerWithdrawDestination')?.value.trim();
+    const {data,error}=await sb.rpc('request_kimz_customer_withdrawal',{p_amount:amount,p_payout_method:method,p_destination_reference:destination,p_request_key:'kimz-customer-withdrawal-'+crypto.randomUUID()});
+    if(button){button.disabled=false;button.textContent='Request withdrawal';}
+    if(error){message('customerWithdrawalMessage','Withdrawal request failed: '+error.message,true);return;}
+    form.reset();message('customerWithdrawalMessage','Withdrawal request recorded. The amount is reserved while KIMZ reviews and executes the transfer. Request: '+data.request_id);await loadCustomerWallet();await loadCustomerWithdrawals();
+  }
+  async function transporterPayout(event){
+    event.preventDefault();const form=event.currentTarget;const button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='SUBMITTING…';}
+    const amount=Number($('payoutAmount')?.value);const method=$('payoutChannel')?.value;const destination=$('payoutDestination')?.value.trim();
+    const {data,error}=await sb.rpc('request_kimz_transporter_payout',{p_amount:amount,p_payout_method:method,p_destination_reference:destination,p_request_key:'kimz-transporter-payout-'+crypto.randomUUID()});
+    if(button){button.disabled=false;button.textContent='Submit Payout Request';}
+    if(error){message('transporterPayoutMessage','Payout request failed: '+error.message,true);return;}
+    form.reset();message('transporterPayoutMessage','Payout request recorded and funds reserved. KIMZ will review it and execute the transfer manually. Request: '+data.request_id);await loadTransporterPayouts();
+  }
+  async function loadTransporterPayouts(){
+    const box=$('transporterPayoutHistory');if(!box)return;
+    const {data,error}=await sb.from('transporter_payout_requests').select('id,amount,payout_method,status,created_at,admin_note').eq('transporter_id',user.id).order('created_at',{ascending:false}).limit(20);
+    if(error){box.textContent='Payout history unavailable: '+error.message;return;}
+    box.replaceChildren();if(!data?.length){box.textContent='No payout requests yet.';return;}
+    data.forEach(x=>{const p=document.createElement('p');p.textContent=money(x.amount)+' · '+x.payout_method.replace(/_/g,' ')+' · '+x.status.toUpperCase()+' · '+date(x.created_at)+(x.admin_note?' · '+x.admin_note:'');box.append(p);});
+  }
+
   async function payout(event){
     event.preventDefault();
     const button=$('withdrawSubmit');if(button)button.disabled=true;
@@ -113,8 +145,8 @@
   }
 
   async function start(){
-    const hasCustomer=$('walletDepositForm');const hasFarmer=$('withdrawalForm')&&$('farmerAvailableBalance');
-    if(!hasCustomer&&!hasFarmer)return;
+    const hasCustomer=$('walletDepositForm');const hasFarmer=$('withdrawalForm')&&$('farmerAvailableBalance');const hasTransporter=$('payoutForm');
+    if(!hasCustomer&&!hasFarmer&&!hasTransporter)return;
     const p=await identity();if(!p)return;
     if(hasCustomer&&p.role==='customer'){
       const profileForm=$('profileForm');
@@ -125,12 +157,17 @@
       $('walletDepositForm').addEventListener('submit',deposit);
       $('walletRefresh')?.addEventListener('click',loadCustomerWallet);
       await loadCustomerWallet();
+      $('customerWithdrawalForm')?.addEventListener('submit',customerWithdrawal);await loadCustomerWithdrawals();
       const supportForm=$('supportForm');if(supportForm&&!supportForm.dataset.kimzBound){supportForm.dataset.kimzBound='1';supportForm.addEventListener('submit',submitSupportRequest);}
       await loadSupportHistory();
     }
     if(hasFarmer&&p.role==='farmer'){
       $('withdrawalForm').addEventListener('submit',payout);
       await loadFarmerWallet();
+    }
+    if(hasTransporter&&p.role==='transporter'){
+      $('payoutForm').addEventListener('submit',transporterPayout);await loadTransporterPayouts();
+      const method=$('payoutChannel');if(method){method.innerHTML='<option value="mtn_momo">MTN Mobile Money</option><option value="airtel_money">Airtel Money</option><option value="bank_transfer">Bank Transfer</option>';}
     }
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

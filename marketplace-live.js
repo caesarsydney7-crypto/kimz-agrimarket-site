@@ -276,6 +276,7 @@
     }
 
     function openQuickView(product, imageUrl) {
+        window.kimzCurrentProduct = product;
         rememberViewed(product);
         ensureQuickView();
         const modal = document.getElementById("kimzQuickView");

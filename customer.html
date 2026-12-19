@@ -213,9 +213,20 @@ button{font:inherit;cursor:pointer}
   </form>
   <div id="walletDepositMessage" class="empty" role="status" aria-live="polite">Your deposit amount is credited in full. KIMZ absorbs the payment processing fee.</div>
  </div>
+ <div class="section-title"><h2>Withdraw wallet funds</h2></div>
+ <div class="panel">
+  <form id="customerWithdrawalForm" class="form-grid">
+   <div class="field"><label>Amount (UGX)</label><input id="customerWithdrawAmount" type="number" min="5000" step="1" required placeholder="Minimum UGX 5,000"></div>
+   <div class="field"><label>Withdrawal channel</label><select id="customerWithdrawMethod"><option value="mtn_momo">MTN Mobile Money</option><option value="airtel_money">Airtel Money</option><option value="bank_transfer">Bank Transfer</option></select></div>
+   <div class="field full"><label>Destination phone / bank details</label><input id="customerWithdrawDestination" required minlength="6" maxlength="120" placeholder="Registered mobile money number or bank details"></div>
+   <div class="field full"><button class="primary-btn" type="submit">Request withdrawal</button></div>
+  </form>
+  <div id="customerWithdrawalMessage" class="empty" role="status" aria-live="polite">Withdrawals require administrator review and are executed manually through the approved provider console. Minimum UGX 5,000.</div>
+  <div style="margin-top:12px"><strong>Withdrawal history</strong><div id="customerWithdrawalHistory">Loading…</div></div>
+ </div>
  <div class="section-title"><h2>Recent wallet activity</h2></div>
  <div class="panel"><table class="order-table"><thead><tr><th>Date</th><th>Activity</th><th>Reference</th><th>Amount</th></tr></thead><tbody id="customerWalletTransactions"></tbody></table><div class="empty" id="customerWalletEmpty">Your wallet transactions will appear here.</div></div>
- <div class="panel" style="margin-top:16px"><p style="font-size:12px;line-height:1.8;color:#69756d;margin:0">Wallet funds are held as customer wallet balances. A payment prompt is not proof of payment; KIMZ credits your wallet only after the payment provider verifies the transaction. Customer wallet withdrawals are not enabled in this release; eligible order refunds will be handled through a separate authorised refund process.</p></div>
+ <div class="panel" style="margin-top:16px"><p style="font-size:12px;line-height:1.8;color:#69756d;margin:0">Wallet funds are held as customer wallet balances. A payment prompt is not proof of payment; KIMZ credits your wallet only after the payment provider verifies the transaction. Withdrawals are requested from this page and reserved pending KIMZ review. Transfers are executed manually through the authorised provider console; only confirmed transfers are marked paid.</p></div>
 </section>
 
 <section id="addresses" class="content-section">

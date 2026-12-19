@@ -683,3 +683,35 @@ button {
 }
 
 html, body { max-width: 100%; overflow-x: hidden; }
+
+
+/* LIVE MARKETPLACE TRUST & STOCK INDICATORS */
+.kimz-product-meta {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 10px;
+    line-height: 1.5;
+    font-weight: 700;
+}
+.kimz-stock-in {
+    color: #245d3d;
+    background: #edf5ee;
+    border: 1px solid #d8e9da;
+}
+.kimz-stock-out {
+    color: #8a3434;
+    background: #fbefed;
+    border: 1px solid #f0d9d5;
+}
+.product-farmer {
+    line-height: 1.6;
+}
+.product-purchase button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}

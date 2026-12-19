@@ -148,6 +148,7 @@ tbody tr:last-child td{border-bottom:0}
   <div class="nav-label">FINANCIAL MANAGEMENT</div>
   <button class="nav-item" data-section="earnings"><span class="nav-icon">◈</span> Earnings & Commission</button>
   <button class="nav-item" data-section="withdrawals"><span class="nav-icon">↗</span> Withdrawals</button>
+  <button class="nav-item" data-section="farmertransfers"><span class="nav-icon">⇄</span> Send Money to Farmer</button>
   <button class="nav-item" data-section="transactions"><span class="nav-icon">↔</span> Transactions</button>
   <div class="nav-label">BUSINESS PROFILE</div>
   <button class="nav-item" data-section="verification"><span class="nav-icon">✓</span> Verification</button>
@@ -287,6 +288,35 @@ tbody tr:last-child td{border-bottom:0}
    <div class="field"><label>Preferred payout channel</label><select id="withdrawChannel"><option value="mtn_momo">MTN Mobile Money</option><option value="airtel_money">Airtel Money</option><option value="bank_transfer">Bank Transfer</option></select></div>
    <div class="field full"><label>Account or registered phone details</label><input id="withdrawAccount" placeholder="Enter payout destination" required></div>
    <div class="field full"><button class="primary" type="submit" id="withdrawSubmit">Request payout</button></div>
+  </form>
+ </div>
+</section>
+
+<section class="section" id="farmertransfers">
+ <div class="section-heading"><div><h2>Send Money to a Farmer</h2><p>Transfer funds directly between approved KIMZ farmer wallets.</p></div></div>
+ <div class="notice"><strong>Internal wallet transfer:</strong> Money moves instantly from your available KIMZ wallet balance to another approved farmer's KIMZ wallet. No mobile-money payment is required. Transfers are recorded in both farmers' transaction histories. Pending earnings cannot be sent.</div>
+ <div class="panel">
+  <form id="farmerTransferForm" class="form-grid">
+   <div class="field full">
+    <label for="farmerTransferSearch">Find a farmer by farm name or district</label>
+    <div style="display:flex;gap:9px;flex-wrap:wrap">
+     <input id="farmerTransferSearch" type="search" placeholder="Search approved KIMZ farmers" style="flex:1;min-width:180px">
+     <button class="secondary" id="farmerTransferSearchButton" type="button">Find Farmers</button>
+    </div>
+   </div>
+   <div class="field full">
+    <label for="farmerTransferRecipient">Recipient farmer</label>
+    <select id="farmerTransferRecipient" required><option value="">Loading approved farmers…</option></select>
+    <small id="farmerTransferRecipientStatus" class="muted" role="status"></small>
+   </div>
+   <div class="field">
+    <label for="farmerTransferAmount">Amount to send (UGX)</label>
+    <input id="farmerTransferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter amount" required>
+   </div>
+   <div class="field full">
+    <button class="primary" id="farmerTransferSubmit" type="submit">Review and Send Money</button>
+    <p id="farmerTransferMessage" role="status" aria-live="polite" style="font-size:12px;margin:12px 0 0"></p>
+   </div>
   </form>
  </div>
 </section>

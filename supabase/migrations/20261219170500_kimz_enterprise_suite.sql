@@ -144,3 +144,25 @@ do $$ declare t text; begin
  end loop; end $$;
 grant select,insert,update,delete on public.kimz_staff_roles,public.warehouse_locations,public.warehouse_inventory,public.business_accounts,public.business_purchase_orders,public.auction_listings,public.auction_bids,public.kimz_disputes to authenticated;
 grant select on public.kimz_admin_audit_log to authenticated;
+
+-- Validate each bid against the current leading bid while locking the auction row.
+create or replace function private.validate_kimz_auction_bid()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare a record; high_bid numeric;
+begin
+ select id,seller_id,quantity,starting_price,status,starts_at,ends_at into a
+ from public.auction_listings where id=new.auction_id for update;
+ if not found then raise exception 'Auction not found'; end if;
+ if a.seller_id=new.bidder_id then raise exception 'A seller cannot bid on their own auction'; end if;
+ if a.status<>'live' or now()<a.starts_at or now()>a.ends_at then raise exception 'Auction is not accepting bids'; end if;
+ if new.quantity>a.quantity then raise exception 'Bid quantity exceeds the auction lot quantity'; end if;
+ select max(bid_amount) into high_bid from public.auction_bids where auction_id=new.auction_id and status='submitted';
+ if high_bid is null then
+  if new.bid_amount<a.starting_price then raise exception 'Bid is below the starting price'; end if;
+ else
+  if new.bid_amount<=high_bid then raise exception 'A new bid must exceed the current highest submitted bid'; end if;
+ end if;
+ return new;
+end; $$;
+drop trigger if exists validate_kimz_auction_bid on public.auction_bids;
+create trigger validate_kimz_auction_bid before insert on public.auction_bids for each row execute function private.validate_kimz_auction_bid();

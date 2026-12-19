@@ -81,7 +81,7 @@
     const accountName=profile.display_name||user.email?.split('@')[0]||'Customer';
     set('customerAccountName',accountName);
     set('customerAvatar',(accountName.trim()[0]||'U').toUpperCase());
-    const [{data:orders,error:oe,{data:wallet},{data:addresses}]=await Promise.all([
+    const [{data:orders,error:oe},{data:wallet},{data:addresses}]=await Promise.all([
       sb.from('orders').select('id,order_number,status,total_amount,created_at,order_items(product_name_snapshot,quantity),deliveries(tracking_code,status,delivery_mode,delivery_fee,assigned_at,picked_up_at,delivered_at)').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
       sb.from('wallets').select('id,balance').eq('user_id',user.id).maybeSingle(),
       sb.from('addresses').select('id').eq('user_id',user.id)

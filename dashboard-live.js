@@ -58,7 +58,7 @@
     if(txError)showError('Farmer wallet activity could not be loaded: '+txError.message);
     if(fe) showError('Farmer profile could not be read: '+fe.message);
     if(pe) showError('Product records could not be read: '+pe.message);
-    const farm=fp?.farm_name||profile.display_name||'Farmer account'; set('sideFarmName',farm);
+    const accountName=profile.display_name||user.email?.split('@')[0]||'Farmer'; set('sideFarmName',accountName); set('sideFarmLabel',fp?.farm_name||'Farmer account');
     set('verificationBadge',statusText(fp?.verification_status));
     if($('verificationBadge')) $('verificationBadge').className='verify';
     const list=products||[]; set('productCount',list.length); set('stockCount',list.reduce((n,p)=>n+Number(p.stock_quantity||0),0));
@@ -78,7 +78,10 @@
     if (window.initKimzFarmerProducts) await window.initKimzFarmerProducts(user, fp);
   }
   async function customer(user,profile){
-    const [{data:orders,error:oe},{data:wallet},{data:addresses}]=await Promise.all([
+    const accountName=profile.display_name||user.email?.split('@')[0]||'Customer';
+    set('customerAccountName',accountName);
+    set('customerAvatar',(accountName.trim()[0]||'U').toUpperCase());
+    const [{data:orders,error:oe,{data:wallet},{data:addresses}]=await Promise.all([
       sb.from('orders').select('id,order_number,status,total_amount,created_at,order_items(product_name_snapshot,quantity),deliveries(tracking_code,status,delivery_mode,delivery_fee,assigned_at,picked_up_at,delivered_at)').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),
       sb.from('wallets').select('id,balance').eq('user_id',user.id).maybeSingle(),
       sb.from('addresses').select('id').eq('user_id',user.id)

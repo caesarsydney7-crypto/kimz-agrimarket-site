@@ -10,6 +10,7 @@
     const categorySelect = document.querySelector(".marketplace-tools select");
     let products = [];
     let groupBuyProgress = {};
+    let farmerRatings = {};
     const savedKey = "kimz_saved_products_v1";
     const compareKey = "kimz_compare_products_v1";
     let savedIds = readIds(savedKey);
@@ -204,10 +205,11 @@
         if (document.getElementById("kimzQuickView")) return;
         const style = document.createElement("style");
         style.textContent = ".kimz-quick-view{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:16px;background:#071b14bb}.kimz-quick-view.open{display:flex}.kimz-quick-dialog{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(850px,100%);max-height:88vh;overflow:auto;background:#fff;color:#173d30}.kimz-quick-dialog img{width:100%;height:100%;min-height:340px;object-fit:cover}.kimz-quick-info{padding:32px;display:flex;flex-direction:column;align-items:flex-start}.kimz-quick-info small{font-size:9px;letter-spacing:2px;font-weight:800;color:#b99a62}.kimz-quick-info h2{font:600 30px Georgia,serif;margin:12px 0}.kimz-quick-price{font-size:21px;font-weight:850;margin:5px 0 15px}.kimz-quick-info p{font-size:13px;line-height:1.8;color:#69756d;margin:0 0 12px}.kimz-quick-facts{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 20px}.kimz-quick-facts div{padding:10px;background:#f4f5f0}.kimz-quick-facts span{display:block;font-size:9px;color:#89938b;text-transform:uppercase}.kimz-quick-facts strong{font-size:12px}.kimz-quick-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:9px;width:100%;margin-top:8px}.kimz-quick-share{border:1px solid #173d30;background:#fff;color:#173d30;padding:14px 12px;font-weight:800;cursor:pointer}.kimz-quick-buy{border:0;background:#173d30;color:#fff;padding:14px 20px;font-weight:800;width:100%}.kimz-quick-buy:disabled{opacity:.5}.kimz-quick-close{position:absolute;right:12px;top:12px;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:#fff;color:#173d30;font-size:25px}@media(max-width:620px){.kimz-quick-dialog{grid-template-columns:1fr;max-height:92vh}.kimz-quick-dialog img{height:210px;min-height:210px}.kimz-quick-info{padding:22px}.kimz-quick-info h2{font-size:25px}}";
+        style.textContent += ".kimz-reviews{width:100%;border-top:1px solid #e8e9e2;margin:12px 0;padding-top:14px}.kimz-reviews h3{font:600 19px Georgia,serif;margin:0 0 8px}.kimz-review-summary{font-size:11px;color:#8a7040;font-weight:800}.kimz-review-list{display:grid;gap:8px;margin:10px 0}.kimz-review-item{background:#f7f7f2;padding:10px}.kimz-review-item strong{font-size:11px;color:#a47c38}.kimz-review-item p{font-size:11px;margin:5px 0 0}.kimz-review-item small{font-size:9px;color:#89938b}.kimz-review-form{display:grid;gap:8px;background:#f3f5ef;padding:12px;margin-top:12px}.kimz-review-form label{display:grid;gap:5px;font-size:10px;font-weight:800;color:#52645a}.kimz-review-form select,.kimz-review-form textarea{width:100%;padding:9px;border:1px solid #dce3da;background:white;font:inherit;font-size:11px;color:#173d30}.kimz-review-form button{border:0;background:#173d30;color:white;padding:11px;font-size:11px;font-weight:800}.kimz-review-form p{font-size:10px;color:#66756b;margin:0}";
         document.head.appendChild(style);
         const modal = element("div", "kimz-quick-view");
         modal.id = "kimzQuickView";
-        modal.innerHTML = '<section class="kimz-quick-dialog" role="dialog" aria-modal="true" aria-labelledby="kimzQuickTitle"><button class="kimz-quick-close" type="button" aria-label="Close">×</button><img id="kimzQuickImage" alt=""><div class="kimz-quick-info"><small id="kimzQuickCategory"></small><h2 id="kimzQuickTitle"></h2><div class="kimz-quick-price" id="kimzQuickPrice"></div><p id="kimzQuickDescription"></p><p id="kimzQuickFarmer"></p><div class="kimz-quick-facts" id="kimzQuickFacts"></div><div class="kimz-quick-actions"><button class="kimz-quick-share" id="kimzQuickShare" type="button">↗ Share product</button><button class="kimz-quick-buy" id="kimzQuickBuy" type="button">Add to cart</button></div></div></section>';
+        modal.innerHTML = '<section class="kimz-quick-dialog" role="dialog" aria-modal="true" aria-labelledby="kimzQuickTitle"><button class="kimz-quick-close" type="button" aria-label="Close">×</button><img id="kimzQuickImage" alt=""><div class="kimz-quick-info"><small id="kimzQuickCategory"></small><h2 id="kimzQuickTitle"></h2><div class="kimz-quick-price" id="kimzQuickPrice"></div><p id="kimzQuickDescription"></p><p id="kimzQuickFarmer"></p><div class="kimz-quick-facts" id="kimzQuickFacts"></div><section class="kimz-reviews"><h3>Customer reviews</h3><div id="kimzReviewSummary" class="kimz-review-summary">Loading verified reviews…</div><div id="kimzReviewList" class="kimz-review-list"></div><form id="kimzReviewForm" class="kimz-review-form" hidden><label>Your rating<select name="rating" required><option value="5">★★★★★ — Excellent</option><option value="4">★★★★☆ — Very good</option><option value="3">★★★☆☆ — Good</option><option value="2">★★☆☆☆ — Fair</option><option value="1">★☆☆☆☆ — Poor</option></select></label><label>Your review<textarea name="comment" maxlength="800" rows="3" placeholder="Share your experience (optional)"></textarea></label><button type="submit">Submit verified review</button><p id="kimzReviewStatus" role="status"></p></form></section><div class="kimz-quick-actions"><button class="kimz-quick-share" id="kimzQuickShare" type="button">↗ Share product</button><button class="kimz-quick-buy" id="kimzQuickBuy" type="button">Add to cart</button></div></div></section>';
         document.body.appendChild(modal);
         modal.addEventListener("click", event => { if (event.target === modal || event.target.closest(".kimz-quick-close")) modal.classList.remove("open"); });
         document.addEventListener("keydown", event => { if (event.key === "Escape") modal.classList.remove("open"); });
@@ -291,6 +293,58 @@
             }
         };
         modal.classList.add("open");
+        loadProductReviews(product);
+    }
+
+    async function loadProductReviews(product) {
+        const summary = document.getElementById("kimzReviewSummary");
+        const reviewList = document.getElementById("kimzReviewList");
+        const form = document.getElementById("kimzReviewForm");
+        const status = document.getElementById("kimzReviewStatus");
+        form.hidden = true;
+        status.textContent = "";
+        reviewList.replaceChildren();
+        summary.textContent = "Loading verified reviews…";
+        const { data, error } = await client.from("reviews").select("rating,comment,created_at").eq("product_id", product.id).eq("status", "published").order("created_at", {ascending:false}).limit(8);
+        if (error) { summary.textContent = "Reviews are temporarily unavailable."; return; }
+        const reviews = data || [];
+        const average = reviews.length ? (reviews.reduce((sum,item)=>sum+Number(item.rating),0)/reviews.length).toFixed(1) : null;
+        summary.textContent = reviews.length ? "★ " + average + " / 5 · " + reviews.length + (reviews.length === 1 ? " review shown" : " reviews shown") + " · Verified purchases" : "No customer reviews yet. Be the first verified buyer to review this product.";
+        reviews.forEach(review => {
+            const item = element("article","kimz-review-item");
+            item.append(element("strong","", "★".repeat(Number(review.rating)) + "☆".repeat(5-Number(review.rating))));
+            if (review.comment) item.appendChild(element("p","",review.comment));
+            item.appendChild(element("small","",new Date(review.created_at).toLocaleDateString("en-UG",{year:"numeric",month:"short",day:"numeric"})+" · Verified purchase"));
+            reviewList.appendChild(item);
+        });
+        const { data: auth } = await client.auth.getUser();
+        if (!auth?.user) return;
+        const { data: eligible, error: eligibilityError } = await client.rpc("get_kimz_reviewable_order_items",{p_product_id:product.id});
+        if (eligibilityError) { status.textContent = "Review eligibility could not be checked right now."; return; }
+        if (!eligible?.length) return;
+        form.hidden = false;
+        form.onsubmit = async event => {
+            event.preventDefault();
+            const button = form.querySelector("button[type=submit]");
+            const values = new FormData(form);
+            button.disabled = true;
+            status.textContent = "Submitting your verified review…";
+            const { error: insertError } = await client.from("reviews").insert({order_item_id:eligible[0].order_item_id,product_id:product.id,customer_id:auth.user.id,rating:Number(values.get("rating")),comment:String(values.get("comment")||"").trim()||null,status:"published"});
+            button.disabled = false;
+            if (insertError) { status.textContent = insertError.code === "23505" ? "You have already reviewed this purchase." : "Your review could not be submitted. Please try again."; return; }
+            status.textContent = "Thank you. Your verified review is now published.";
+            form.hidden = true;
+            loadProductReviews(product);
+            await loadFarmerRatings();
+            applyFilters();
+        };
+    }
+
+    async function loadFarmerRatings() {
+        const { data, error } = await client.rpc("get_kimz_farmer_ratings");
+        if (error) { console.warn("KIMZ farmer ratings unavailable:",error.message); return; }
+        farmerRatings = {};
+        (data || []).forEach(row => { farmerRatings[String(row.farmer_id)] = row; });
     }
 
     function render(items) {
@@ -357,6 +411,9 @@
                 element("div", "kimz-product-meta", stockLabel + (minimum > 0 ? " · Minimum order " + new Intl.NumberFormat("en-UG").format(minimum) + " " + product.unit : ""))
             );
             const farmerLine = info.querySelector(".product-farmer");
+            const rating = farmerRatings[String(product.farmer_id)];
+            if (rating && Number(rating.review_count) > 0) farmerLine.textContent += " · ★ " + Number(rating.average_rating).toFixed(1) + " (" + rating.review_count + " reviews)";
+            else farmerLine.textContent += " · New to KIMZ";
             farmerLine.style.cursor = "pointer";
             farmerLine.title = "View this farmer's KIMZ storefront";
             farmerLine.setAttribute("role", "button");
@@ -463,7 +520,7 @@
             return;
         }
 
-        await loadGroupBuyProgress();
+        await Promise.all([loadGroupBuyProgress(), loadFarmerRatings()]);
         products = await Promise.all((data || []).map(async product => {
             const firstImage = (product.images || []).sort((a,b) => a.sort_order-b.sort_order)[0];
             if (firstImage?.storage_path) {

@@ -18,7 +18,7 @@
  function header(title,desc){return '<div class="kep-head"><small>KIMZ ENTERPRISE SERVICES</small><h1>'+title+'</h1><div class="kep-muted">'+desc+'</div></div>';}
  function notice(t){return '<div class="kep-card kep-muted">'+t+'</div>';}
  function rows(data,fn,empty){return data.length?data.map(fn).join(''):('<div class="kep-empty">'+empty+'</div>');}
- function tabs(){return '<div class="kep-tabs">'+(role==='customer'?'<button data-kep-tab="business">Business Accounts</button><button data-kep-tab="demand">Supply Exchange</button><button data-kep-tab="disputes">Report a Dispute</button>':'<button data-kep-tab="insurance">Insurance Referrals</button><button data-kep-tab="performance">Supplier Performance</button>')+'<button data-kep-tab="auctions">Produce Auctions</button><button data-kep-tab="forecasts">Market Outlook</button></div>';}
+ function tabs(){return '<div class="kep-tabs">'+(role==='customer'?'<button data-kep-tab="business">Business Accounts</button><button data-kep-tab="demand">Supply Exchange</button><button data-kep-tab="disputes">Report a Dispute</button>':'<button data-kep-tab="insurance">Insurance Referrals</button><button data-kep-tab="performance">Supplier Performance</button>')+'<button data-kep-tab="auctions">Produce Auctions</button><button data-kep-tab="contracts">Supply Contracts</button><button data-kep-tab="forecasts">Market Outlook</button></div>';}
  function shell(){
   const side=$('.sidebar'),main=$('main.main');
   if(!side||!main||$('#enterprise'))return;
@@ -39,7 +39,7 @@
    else if(role==='customer'&&which==='demand')await demand(root);
    else if(role==='farmer'&&which==='insurance')await insurance(root);
    else if(role==='farmer'&&which==='performance')await performance(root);
-   else if(which==='forecasts')await forecasts(root);
+   else if(which==='forecasts')await forecasts(root);\n   else if(which==='contracts')await contracts(root);
   }catch(e){root.innerHTML=header('KIMZ Enterprise Services','A request could not be completed.')+notice(esc(e.message||e));}
  }
  async function business(root){
@@ -91,6 +91,12 @@
  async function performance(root){
   const r=await sb.from('kimz_supplier_scorecards').select('*').eq('supplier_id',user.id).order('created_at',{ascending:false}).limit(100);if(r.error)throw r.error;
   root.innerHTML=header('Supplier Performance Index','Review your KIMZ supplier scorecards and the evidence recorded during each assessment.')+tabs()+'<div class="kep-card"><h3>Your performance reviews</h3>'+rows(r.data||[],x=>'<div class="kep-row"><span><strong>'+esc(nice(x.score_band))+' · '+x.score+'/100</strong><br>'+esc(x.supplier_role)+' · '+esc(x.review_period_start)+' to '+esc(x.review_period_end)+'<br><small class="kep-muted">Completed deliveries: '+x.completed_deliveries+' · On time: '+x.on_time_deliveries+' · Quality passes: '+x.quality_passes+' · Disputes: '+x.dispute_count+'<br>'+esc(x.evidence_summary||'No additional notes.')+'</small></span><span class="kep-pill">Reviewed</span></div>','No supplier scorecards have been issued to your account.')+'</div>'+notice('Scores are administrative assessments based on recorded platform evidence. They are not independent certification and do not automatically suspend an account.');
+ }
+ async function contracts(root){
+  const r=await sb.from('kimz_supply_contracts').select('*').order('created_at',{ascending:false}).limit(100);if(r.error)throw r.error;
+  const ids=(r.data||[]).map(x=>x.id);let milestones=[];
+  if(ids.length){const m=await sb.from('kimz_contract_milestones').select('*').in('contract_id',ids).order('due_date',{ascending:true});if(m.error)throw m.error;milestones=m.data||[];}
+  root.innerHTML=header('Supply Contract Register','Review formal supply agreements in which your account is the buyer or supplier.')+tabs()+'<div class="kep-card"><h3>Your supply contracts</h3>'+rows(r.data||[],x=>'<div class="kep-row"><span><strong>'+esc(x.contract_reference)+' · '+esc(x.commodity)+'</strong><br>'+esc(x.quantity)+' '+esc(x.unit)+' · '+money(x.total_value)+'<br><small class="kep-muted">Delivery: '+esc(x.delivery_district)+' · Deadline: '+esc(x.delivery_deadline||'Not set')+' · Payment terms: '+esc(x.payment_terms||'To be agreed')+'</small></span><span class="kep-pill">'+esc(nice(x.status))+'</span></div>','No supply contracts are linked to your account.')+'</div><div class="kep-card"><h3>Contract milestones</h3>'+rows(milestones,x=>'<div class="kep-row"><span><strong>'+esc(x.milestone_name)+'</strong><br><small class="kep-muted">Due: '+esc(x.due_date||'Not scheduled')+' · '+esc(x.notes||'')+'</small></span><span class="kep-pill">'+esc(nice(x.status))+'</span></div>','No contract milestones recorded.')+'</div>'+notice('Only the named buyer and supplier accounts can read a contract. Contact KIMZ to discuss changes, acceptance, fulfilment or a dispute; this page does not itself execute payments.');
  }
  async function forecasts(root){
   const r=await sb.from('kimz_market_forecasts').select('commodity,district,period_start,period_end,predicted_demand,predicted_supply,predicted_price,unit,confidence_percent,assumptions,limitations').eq('status','published').order('period_start',{ascending:false}).limit(100);if(r.error)throw r.error;

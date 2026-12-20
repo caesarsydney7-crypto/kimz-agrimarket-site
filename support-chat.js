@@ -4,7 +4,7 @@ const sb=window.kimzSupabase;
 if(!sb||document.getElementById('kimzSupportLauncher'))return;
 const style=document.createElement('style');
 style.textContent='\
-#kimzSupportLauncher{position:fixed;right:22px;bottom:22px;z-index:9998;border:0;border-radius:30px;background:#123b2e;color:white;padding:14px 19px;font-weight:800;box-shadow:0 8px 28px #102b2240;cursor:pointer}\
+#kimzSupportLauncher{position:fixed;right:22px;bottom:18px;z-index:9998;border:0;border-radius:30px;background:#123b2e;color:white;padding:14px 19px;font-weight:800;box-shadow:0 8px 28px #102b2240;cursor:pointer}\
 #kimzSupportBox{position:fixed;right:22px;bottom:82px;width:min(410px,calc(100vw - 24px));height:min(600px,calc(100vh - 110px));z-index:9999;background:#fff;border:1px solid #dce5dd;border-radius:16px;box-shadow:0 18px 60px #102b2240;display:none;overflow:hidden;font:14px Arial,sans-serif;color:#1c2b22}\
 #kimzSupportBox.open{display:flex;flex-direction:column}\
 #kimzSupportHead{background:#123b2e;color:white;padding:14px 17px;display:flex;justify-content:space-between;align-items:center}\

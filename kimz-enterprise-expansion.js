@@ -58,14 +58,14 @@ function render(){
 }
 async function refresh(){var b=$('#kexBody');if(b)b.innerHTML='<div class="kex-card kex-muted">Loading enterprise records…</div>';try{await load();render();}catch(e){if(b)b.innerHTML='<div class="kex-card">'+esc(e.message||e)+'</div>';}}
 function formData(f){var o={};new FormData(f).forEach((v,k)=>{if(v!=='')o[k]=v;});return o;}
-async function submit(e){var f=e.target;if(!f.id||!/^kex/.test(f.id))return;e.preventDefault();var d=formData(f),u=await sb.auth.getUser();try{
- if(f.id==='kexContract'){d.quantity=Number(d.quantity);d.unit_price=Number(d.unit_price);d.created_by=u.data.user.id;d.status='draft';await sb.from('kimz_supply_contracts').insert(d);}
- if(f.id==='kexForecast'){['predicted_demand','predicted_supply','predicted_price','confidence_percent'].forEach(k=>{if(d[k]!=null)d[k]=Number(d[k]);});d.created_by=u.data.user.id;d.methodology='admin_assessed';await sb.from('kimz_market_forecasts').insert(d);}
- if(f.id==='kexSupplier'){['completed_deliveries','on_time_deliveries','quality_passes','dispute_count','score'].forEach(k=>d[k]=Number(d[k]||0));d.reviewed_by=u.data.user.id;await sb.from('kimz_supplier_scorecards').insert(d);}
- if(f.id==='kexBatch'){d.quantity_received=Number(d.quantity_received);d.quantity_remaining=d.quantity_received;d.created_by=u.data.user.id;await sb.from('kimz_warehouse_batches').insert(d);}
- if(f.id==='kexMovement'){d.quantity_delta=Number(d.quantity_delta);d.created_by=u.data.user.id;await sb.from('kimz_warehouse_movements').insert(d);}
- if(f.id==='kexInsurance'){if(d.estimated_insured_value!=null)d.estimated_insured_value=Number(d.estimated_insured_value);await sb.from('kimz_insurance_referrals').insert(d);}
- var result=await Promise.resolve();if(result&&result.error)throw result.error;
+async function write(p){var r=await p;if(r.error)throw r.error;return r.data;}\nasync function submit(e){var f=e.target;if(!f.id||!/^kex/.test(f.id))return;e.preventDefault();var d=formData(f),u=await sb.auth.getUser();try{
+ if(f.id==='kexContract'){d.quantity=Number(d.quantity);d.unit_price=Number(d.unit_price);d.created_by=u.data.user.id;d.status='draft';await write(sb.from('kimz_supply_contracts').insert(d));}
+ if(f.id==='kexForecast'){['predicted_demand','predicted_supply','predicted_price','confidence_percent'].forEach(k=>{if(d[k]!=null)d[k]=Number(d[k]);});d.created_by=u.data.user.id;d.methodology='admin_assessed';await write(sb.from('kimz_market_forecasts').insert(d));}
+ if(f.id==='kexSupplier'){['completed_deliveries','on_time_deliveries','quality_passes','dispute_count','score'].forEach(k=>d[k]=Number(d[k]||0));d.reviewed_by=u.data.user.id;await write(sb.from('kimz_supplier_scorecards').insert(d));}
+ if(f.id==='kexBatch'){d.quantity_received=Number(d.quantity_received);d.quantity_remaining=d.quantity_received;d.created_by=u.data.user.id;await write(sb.from('kimz_warehouse_batches').insert(d));}
+ if(f.id==='kexMovement'){d.quantity_delta=Number(d.quantity_delta);d.created_by=u.data.user.id;await write(sb.from('kimz_warehouse_movements').insert(d));}
+ if(f.id==='kexInsurance'){if(d.estimated_insured_value!=null)d.estimated_insured_value=Number(d.estimated_insured_value);await write(sb.from('kimz_insurance_referrals').insert(d));}
+
  f.reset();await refresh();if(typeof window.showToast==='function')window.showToast('Enterprise record saved.');else if(typeof window.notify==='function')window.notify('Enterprise record saved.');
  }catch(err){alert('Could not save this record: '+(err.message||err));}}
 function attach(){var nav=$('.nav');if(!nav||nav.querySelector('[data-admin-panel="enterprise-expansion"]'))return;var btn=document.createElement('button');btn.type='button';btn.dataset.adminPanel='enterprise-expansion';btn.innerHTML='<span class="nav-icon">▦</span>Strategic Operations';btn.addEventListener('click',async function(){active='exchange';var root=$('#'+rootId);if(!root)return;root.innerHTML=shell();document.querySelectorAll('[data-admin-panel]').forEach(x=>x.classList.toggle('ka-nav-active',x===btn));var crumb=$('#breadcrumb');if(crumb)crumb.textContent='Strategic Operations';$('#sidebar')?.classList.remove('open');$('#sidebarBackdrop')?.classList.remove('open');document.body.classList.remove('menu-open');await refresh();});nav.appendChild(btn);

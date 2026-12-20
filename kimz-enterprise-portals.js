@@ -35,7 +35,11 @@
   try{
    if(role==='customer'&&which==='business')await business(root);
    else if(which==='auctions')await auctions(root);
-   else if(role==='customer'&&which==='disputes')await disputes(root);\n   else if(role==='customer'&&which==='demand')await demand(root);\n   else if(role==='farmer'&&which==='insurance')await insurance(root);\n   else if(role==='farmer'&&which==='performance')await performance(root);\n   else if(which==='forecasts')await forecasts(root);
+   else if(role==='customer'&&which==='disputes')await disputes(root);
+   else if(role==='customer'&&which==='demand')await demand(root);
+   else if(role==='farmer'&&which==='insurance')await insurance(root);
+   else if(role==='farmer'&&which==='performance')await performance(root);
+   else if(which==='forecasts')await forecasts(root);
   }catch(e){root.innerHTML=header('KIMZ Enterprise Services','A request could not be completed.')+notice(esc(e.message||e));}
  }
  async function business(root){
@@ -103,7 +107,9 @@
    const quantity=Number(x.quantity);if(quantity>Number(product.data.stock_quantity))throw new Error('Auction quantity cannot exceed your available listed stock.');
    r=await sb.from('auction_listings').insert({seller_id:user.id,product_id:x.product_id,commodity:product.data.name,quantity,unit:product.data.unit,starting_price:Number(x.starting_price),reserve_price:x.reserve_price?Number(x.reserve_price):null,starts_at:new Date(x.starts_at).toISOString(),ends_at:new Date(x.ends_at).toISOString(),status:'scheduled'});
   }else if(form.dataset.kepForm==='bid')r=await sb.from('auction_bids').insert({auction_id:x.auction_id,bidder_id:user.id,bid_amount:Number(x.bid_amount),quantity:Number(x.quantity)});
-  else if(form.dataset.kepForm==='dispute')r=await sb.from('kimz_disputes').insert({opened_by:user.id,order_id:x.order_id||null,category:x.category,subject:x.subject,description:x.description,evidence_reference:x.evidence_reference||null,status:'open',priority:'normal'});\n  else if(form.dataset.kepForm==='demand')r=await sb.from('kimz_demand_signals').insert({buyer_id:user.id,commodity:x.commodity,quantity:Number(x.quantity),unit:x.unit,preferred_district:x.preferred_district||null,target_price:x.target_price?Number(x.target_price):null,needed_by:x.needed_by||null,notes:x.notes||null,status:'open'});\n  else if(form.dataset.kepForm==='insurance')r=await sb.from('kimz_insurance_referrals').insert({farmer_id:user.id,insurer_name:x.insurer_name,insurer_contact:x.insurer_contact||null,product_type:x.product_type,commodity:x.commodity||null,insured_district:x.insured_district||null,estimated_insured_value:x.estimated_insured_value?Number(x.estimated_insured_value):null,referral_status:'submitted',claim_status:'not_filed'});
+  else if(form.dataset.kepForm==='dispute')r=await sb.from('kimz_disputes').insert({opened_by:user.id,order_id:x.order_id||null,category:x.category,subject:x.subject,description:x.description,evidence_reference:x.evidence_reference||null,status:'open',priority:'normal'});
+  else if(form.dataset.kepForm==='demand')r=await sb.from('kimz_demand_signals').insert({buyer_id:user.id,commodity:x.commodity,quantity:Number(x.quantity),unit:x.unit,preferred_district:x.preferred_district||null,target_price:x.target_price?Number(x.target_price):null,needed_by:x.needed_by||null,notes:x.notes||null,status:'open'});
+  else if(form.dataset.kepForm==='insurance')r=await sb.from('kimz_insurance_referrals').insert({farmer_id:user.id,insurer_name:x.insurer_name,insurer_contact:x.insurer_contact||null,product_type:x.product_type,commodity:x.commodity||null,insured_district:x.insured_district||null,estimated_insured_value:x.estimated_insured_value?Number(x.estimated_insured_value):null,referral_status:'submitted',claim_status:'not_filed'});
   if(r?.error)throw r.error;
   await load(({business:'business',po:'business',demand:'demand',insurance:'insurance',performance:'performance',dispute:'disputes',auction:'auctions',bid:'auctions'})[form.dataset.kepForm]||'auctions');
  }

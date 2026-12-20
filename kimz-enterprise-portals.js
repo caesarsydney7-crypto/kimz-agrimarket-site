@@ -39,7 +39,8 @@
    else if(role==='customer'&&which==='demand')await demand(root);
    else if(role==='farmer'&&which==='insurance')await insurance(root);
    else if(role==='farmer'&&which==='performance')await performance(root);
-   else if(which==='forecasts')await forecasts(root);\n   else if(which==='contracts')await contracts(root);
+   else if(which==='forecasts')await forecasts(root);
+   else if(which==='contracts')await contracts(root);
   }catch(e){root.innerHTML=header('KIMZ Enterprise Services','A request could not be completed.')+notice(esc(e.message||e));}
  }
  async function business(root){

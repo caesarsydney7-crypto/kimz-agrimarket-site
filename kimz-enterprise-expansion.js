@@ -58,7 +58,8 @@ function render(){
 }
 async function refresh(){var b=$('#kexBody');if(b)b.innerHTML='<div class="kex-card kex-muted">Loading enterprise records…</div>';try{await load();render();}catch(e){if(b)b.innerHTML='<div class="kex-card">'+esc(e.message||e)+'</div>';}}
 function formData(f){var o={};new FormData(f).forEach((v,k)=>{if(v!=='')o[k]=v;});return o;}
-async function write(p){var r=await p;if(r.error)throw r.error;return r.data;}\nasync function submit(e){var f=e.target;if(!f.id||!/^kex/.test(f.id))return;e.preventDefault();var d=formData(f),u=await sb.auth.getUser();try{
+async function write(p){var r=await p;if(r.error)throw r.error;return r.data}
+async function submit(e){var f=e.target;if(!f.id||!/^kex/.test(f.id))return;e.preventDefault();var d=formData(f),u=await sb.auth.getUser();try{
  if(f.id==='kexContract'){d.quantity=Number(d.quantity);d.unit_price=Number(d.unit_price);d.created_by=u.data.user.id;d.status='draft';await write(sb.from('kimz_supply_contracts').insert(d));}
  if(f.id==='kexForecast'){['predicted_demand','predicted_supply','predicted_price','confidence_percent'].forEach(k=>{if(d[k]!=null)d[k]=Number(d[k]);});d.created_by=u.data.user.id;d.methodology='admin_assessed';await write(sb.from('kimz_market_forecasts').insert(d));}
  if(f.id==='kexSupplier'){['completed_deliveries','on_time_deliveries','quality_passes','dispute_count','score'].forEach(k=>d[k]=Number(d[k]||0));d.reviewed_by=u.data.user.id;await write(sb.from('kimz_supplier_scorecards').insert(d));}

@@ -117,7 +117,7 @@
   const u=await sb.auth.getUser();user=u.data?.user;if(!user)return;
   const p=await sb.from('profiles').select('role').eq('id',user.id).maybeSingle();role=p.data?.role;
   if(!['customer','farmer'].includes(role))return;
-  styles();shell();const root=$('#enterprisePortal');if(!root||root.dataset.kepBound)return;root.dataset.kepBound='1';
+  styles();shell();const root=$('#enterprise');if(!root||root.dataset.kepBound)return;root.dataset.kepBound='1';
   root.addEventListener('click',e=>{const b=e.target.closest('[data-kep-tab]');if(b)load(b.dataset.kepTab);});
   root.addEventListener('submit',async e=>{const f=e.target.closest('[data-kep-form]');if(!f)return;e.preventDefault();try{await submit(f);}catch(err){alert(err.message||String(err));}});
   root.addEventListener('change',e=>{if(e.target.matches('[name=product_id]')){const q=root.querySelector('[name=quantity]');if(q)q.max=e.target.selectedOptions[0]?.dataset.stock||'';}});

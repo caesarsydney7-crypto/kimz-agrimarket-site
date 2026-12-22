@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /customer.html
+Disallow: /farmer.html
+Disallow: /transporter.html
+Disallow: /account.html
+Disallow: /checkout.html
+
+Sitemap: https://kimz-agrimarket.vercel.app/sitemap.xml

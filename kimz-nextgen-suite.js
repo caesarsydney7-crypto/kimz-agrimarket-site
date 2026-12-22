@@ -1,0 +1,60 @@
+/* KIMZ Next-Generation Agritech Suite — 15 operational workspaces.
+   Drafts are device-local. External data, sensors, maps, payments and counterparties are not fabricated. */
+(function(){
+"use strict";
+if(document.getElementById("kimzNextGenHub")) return;
+const items=[
+["Satellite Intelligence","Remote sensing","Organise satellite imagery reviews, field boundaries, vegetation observations and drought-watch notes.","IMAGERY PROVIDER REQUIRED","No satellite imagery or vegetation index is connected. Attach verified imagery from an authorised provider before making agronomic decisions."],
+["Market Prediction Engine","Market intelligence","Build transparent commodity outlooks using observed prices, supply, demand and seasonality.","DATASET REQUIRED","This workspace records assumptions; it does not generate an AI forecast or live market prices."],
+["Crop Health Diagnostics","Crop advisory","Record crop symptoms and organise an expert diagnosis request with field context.","EXPERT REVIEW REQUIRED","No automated image diagnosis is connected. Do not treat a draft as a confirmed disease diagnosis or pesticide recommendation."],
+["Autonomous Supply Optimiser","Supply chain","Record buyer demand, available supply and constraints to prepare a supply-gap review.","MATCHING ENGINE REQUIRED","No autonomous matching or supplier contact occurs. Confirm quantities, quality and availability before commitments."],
+["Smart Irrigation Management","Water operations","Prepare irrigation schedules, field water observations and equipment requirements.","SENSORS / CONTROLLERS REQUIRED","Schedules are planning records only; no pump or irrigation equipment is controlled."],
+["Global Trade Gateway","Cross-border trade","Prepare export enquiries with commodity, origin, destination, quantity and trade-document checklist.","TRADE PARTNER INTEGRATION REQUIRED","No customs clearance, FX conversion, export permit or international payment is performed here."],
+["Institutional Procurement Portal","B2B procurement","Prepare institutional requests for quotation and supplier evaluation criteria.","BUYER WORKFLOW REQUIRED","Requests saved here are private drafts and are not distributed to suppliers."],
+["Commodity Futures Workspace","Forward supply","Draft future supply terms, pricing basis, quality and delivery milestones.","LEGAL REVIEW REQUIRED","No futures exchange, escrow or enforceable contract is provided. Obtain legal review before signing."],
+["Digital Auction Arena","Auction operations","Prepare an auction lot with reserve price, quantity, inspection and closing rules.","LIVE BIDDING NOT CONNECTED","No bids are accepted and no auction is running. A compliant bidding and payment service is required."],
+["Agricultural Asset Marketplace","Equipment & assets","Prepare equipment rental or sale listings with condition, location and availability.","LISTING REVIEW REQUIRED","Drafts are not public listings. Verify ownership, condition, insurance and operator qualifications."],
+["Autonomous Dispatch","Transport operations","Prepare a dispatch request with cargo, pickup, destination and vehicle requirements.","FLEET DATA REQUIRED","No transporter is automatically assigned and no live route optimisation is connected."],
+["Edge Operations","Offline workflows","Record field activity notes and a reference for later reconciliation when online.","SYNC ENGINE REQUIRED","Entries remain on this device only. They do not synchronise to KIMZ accounts or the server."],
+["Enterprise API Gateway","Partner integrations","Prepare an API access request describing organisation, use case and requested data scope.","SECURITY REVIEW REQUIRED","No API key is issued. Access requires identity checks, least-privilege scopes, rate limits and approval."],
+["Uganda Agricultural Network Twin","Network mapping","Prepare verified farm, warehouse, market or logistics node records for a future network map.","VERIFIED GEO-DATA REQUIRED","No national live map is displayed. Do not submit private farm coordinates without consent."],
+["Enterprise Control Tower","Executive operations","Create an executive review brief covering finance, trade, fulfilment, risk and marketplace performance.","LIVE KPI CONNECTION REQUIRED","No live company-wide KPI feed is connected. Do not interpret draft notes as actual financial or operational results."]
+];
+const css=document.createElement("style");css.textContent=`
+#kimzNextGenHub{max-width:1500px;margin:38px auto;padding:30px 7%;color:#173d30}
+.kzn-hero{background:linear-gradient(125deg,#101f29,#173d30 65%,#345b47);color:#fff;padding:32px;position:relative;overflow:hidden}
+.kzn-hero:after{content:"NEXT / AGRI";position:absolute;right:-10px;bottom:-34px;font-size:clamp(48px,9vw,112px);font-weight:900;color:#ffffff0b;pointer-events:none}
+.kzn-kicker{font-size:10px;letter-spacing:2px;color:#d2b777;font-weight:900}
+.kzn-hero h2{font:600 clamp(27px,4vw,42px) Georgia,serif;margin:10px 0}
+.kzn-hero p{max-width:720px;color:#d8e2dc;font-size:13px;line-height:1.75}
+.kzn-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.kzn-stats span{border:1px solid #ffffff38;padding:8px 11px;font-size:10px}
+.kzn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:16px}
+.kzn-card{background:#fff;border:1px solid #e3e8e1;padding:18px;min-width:0;display:flex;flex-direction:column;gap:9px;transition:.2s}
+.kzn-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #173d3012;border-color:#c8d5c8}
+.kzn-num{font-size:10px;color:#9a8051;letter-spacing:1px;font-weight:900}
+.kzn-card h3{font:600 19px Georgia,serif;margin:0}.kzn-card p{font-size:11px;color:#718076;line-height:1.65;margin:0;flex:1}
+.kzn-status{align-self:flex-start;background:#f2f3ed;color:#52645a;padding:6px 8px;font-size:9px;font-weight:900;letter-spacing:.5px}
+.kzn-card button,.kzn-modal button{border:0;background:#173d30;color:#fff;padding:11px 13px;font-size:10px;font-weight:900;cursor:pointer}
+.kzn-wrap{position:fixed;inset:0;background:#071b14d4;z-index:100000;display:none;align-items:center;justify-content:center;padding:16px}
+.kzn-wrap.open{display:flex}.kzn-modal{background:#fff;color:#173d30;width:min(650px,100%);max-height:90vh;overflow:auto;padding:24px;box-shadow:0 24px 80px #0005}
+.kzn-top{display:flex;justify-content:space-between;align-items:start;gap:12px}.kzn-modal h3{font:600 26px Georgia,serif;margin:7px 0}
+.kzn-modal p{font-size:12px;line-height:1.7;color:#657368}.kzn-modal label{display:grid;gap:6px;font-size:10px;font-weight:900;margin:12px 0}
+.kzn-modal input,.kzn-modal textarea,.kzn-modal select{width:100%;padding:12px;border:1px solid #dce3da;background:#fbfcfa;color:#173d30;font:inherit;font-size:12px;box-sizing:border-box}
+.kzn-modal textarea{min-height:78px;resize:vertical}.kzn-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.kzn-modal button.secondary{background:#edf1eb;color:#173d30}.kzn-note{background:#f5f6f1;border-left:3px solid #b99a5c;padding:11px;font-size:10px;line-height:1.6;color:#627166;margin-top:13px}
+@media(max-width:850px){#kimzNextGenHub{padding-left:5%;padding-right:5%}.kzn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.kzn-grid{grid-template-columns:1fr}.kzn-hero{padding:23px}}
+`;document.head.append(css);
+const hub=document.createElement("section");hub.id="kimzNextGenHub";
+hub.innerHTML='<div class="kzn-hero"><span class="kzn-kicker">KIMZ NEXT-GENERATION AGRITECH</span><h2>From farm intelligence to enterprise command.</h2><p>Fifteen advanced workspaces for the next phase of agricultural trade and infrastructure. Create structured operational briefs while real integrations are assessed and connected.</p><div class="kzn-stats"><span>15 ADVANCED WORKSPACES</span><span>UGANDA-FIRST · AFRICA-READY</span><span>INTEGRATION STATUS DISCLOSED</span></div></div><div class="kzn-grid" id="kznGrid"></div>';
+const anchor=document.getElementById("kimzFrontierHub")||document.querySelector(".marketplace-content");if(anchor)anchor.parentNode.insertBefore(hub,anchor.nextSibling);
+const grid=hub.querySelector("#kznGrid");
+items.forEach((m,i)=>{const c=document.createElement("article");c.className="kzn-card";const n=document.createElement("span");n.className="kzn-num";n.textContent="WORKSPACE "+String(i+1).padStart(2,"0")+" · "+m[1].toUpperCase();const h=document.createElement("h3");h.textContent=m[0];const p=document.createElement("p");p.textContent=m[2];const s=document.createElement("span");s.className="kzn-status";s.textContent=m[3];const b=document.createElement("button");b.type="button";b.textContent="Open workspace ↗";b.addEventListener("click",()=>open(i));c.append(n,h,p,s,b);grid.append(c)});
+const wrap=document.createElement("div");wrap.className="kzn-wrap";wrap.innerHTML='<div class="kzn-modal" role="dialog" aria-modal="true" aria-labelledby="kznTitle"><div class="kzn-top"><span class="kzn-kicker">KIMZ OPERATIONS WORKSPACE</span><button type="button" class="secondary" id="kznClose" aria-label="Close">✕</button></div><h3 id="kznTitle"></h3><p id="kznDesc"></p><form id="kznForm"></form><div class="kzn-note" id="kznNote"></div></div>';document.body.append(wrap);
+const form=wrap.querySelector("#kznForm");
+function open(i){const m=items[i];wrap.querySelector("#kznTitle").textContent=m[0];wrap.querySelector("#kznDesc").textContent=m[2];wrap.querySelector("#kznNote").textContent=m[4];form.replaceChildren();const fields=[["Organisation / reference","reference","Enter a clear reference","text"],["Location / counterparties","location","District, market, organisation or destination","text"],["Quantity / value / requirements","scope","Add quantities, units, dates or requirements","text"],["Operational notes / evidence","notes","Record assumptions, evidence and next steps","area"]];if(i===0||i===12||i===13)fields[1]=["Area / region","location","District or region (avoid private coordinates)","text"];if(i===5)fields[2]=["Commodity, quantity and destination","scope","e.g. 20 tonnes of coffee to Nairobi","text"];if(i===8||i===9)fields[2]=["Asset / lot details and price","scope","Describe the lot, condition, price and terms","text"];if(i===14)fields[2]=["Reporting period and KPI definitions","scope","State reporting period and metric definitions","text"];
+fields.forEach(f=>{const l=document.createElement("label");l.textContent=f[0];const el=document.createElement(f[3]==="area"?"textarea":"input");el.name=f[1];el.placeholder=f[2];el.required=f[1]==="reference"||f[1]==="scope";l.append(el);form.append(l)});
+const actions=document.createElement("div");actions.className="kzn-actions";const save=document.createElement("button");save.type="submit";save.textContent="Save workspace draft";const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="Close";close.addEventListener("click",closeModal);actions.append(save,close);form.append(actions);const status=document.createElement("p");status.setAttribute("aria-live","polite");status.style.cssText="font-size:11px;color:#52645a";form.append(status);
+form.onsubmit=e=>{e.preventDefault();let all={};try{all=JSON.parse(localStorage.getItem("kimz_nextgen_drafts_v1")||"{}")}catch(_){};const entry={...Object.fromEntries(new FormData(form).entries()),savedAt:new Date().toISOString()};(all[m[0]]||(all[m[0]]=[])).push(entry);try{localStorage.setItem("kimz_nextgen_drafts_v1",JSON.stringify(all));status.textContent="Saved on this device only. Not published, synced or sent to KIMZ."; }catch(_){status.textContent="Could not save locally. Check available browser storage.";}};wrap.classList.add("open");}
+function closeModal(){wrap.classList.remove("open")}wrap.querySelector("#kznClose").addEventListener("click",closeModal);wrap.addEventListener("click",e=>{if(e.target===wrap)closeModal()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+})();

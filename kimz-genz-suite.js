@@ -60,8 +60,7 @@
   let basket = [];
 
   function imageFor(p) {
-    const img = (p.images || []).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0))[0];
-    return img?.storage_path ? sb.storage.from("product-images").getPublicUrl(img.storage_path).data?.publicUrl : "";
+    return p.image_url || "";
   }
   function addToCart(p) {
     if (typeof window.addToCart !== "function") { window.alert("Cart is still loading. Please try again in a moment."); return; }
@@ -107,6 +106,13 @@
     const {data,error}=await sb.from("products").select("id,name,description,price,unit,stock_quantity,region,district,created_at,images:product_images(storage_path,sort_order)").eq("status","active").order("created_at",{ascending:false}).limit(60);
     if(error){document.getElementById("kzFreshDrops").textContent="Fresh listings are temporarily unavailable.";return;}
     liveProducts=(data||[]).filter(p=>Number(p.stock_quantity)>0);
+    await Promise.all(liveProducts.map(async p=>{
+      const img=(p.images||[]).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0))[0];
+      if(img?.storage_path){
+        const {data:signed,error:imageError}=await sb.storage.from("product-images").createSignedUrl(img.storage_path,3600);
+        if(!imageError&&signed?.signedUrl)p.image_url=signed.signedUrl;
+      }
+    }));
     renderDrops();
     buildBasket();
   }
